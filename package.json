@@ -1,0 +1,13 @@
+{
+  "name": "atrium",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A runtime that imports applications the way a program imports libraries.",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "record": "node scripts/compile-record.mjs",
+    "changelog": "node scripts/compile-changelog.mjs",
+    "test:hooks": "node --test .claude/hooks/check-unit.test.mjs"
+  }
+}

@@ -1,0 +1,27 @@
+# Atrium
+
+A runtime that imports applications the way a program imports libraries: one process,
+one dependency tree, one login. Each application (a *chamber*) is a package that declares
+its own dependencies and answers on its own hostname.
+
+**Status: nothing runs yet.** This repository was started on 2026-12-09 as a rewrite, on
+Node, of an earlier Atrium that ran on Deno. What exists is the specification, the
+decisions taken at the start and the plan.
+
+- What it is and what is still open: [docs/SPEC.md](docs/SPEC.md)
+- What was decided: [docs/DECISIONS.md](docs/DECISIONS.md)
+- What comes next: [docs/PLAN.md](docs/PLAN.md)
+- The predecessor: [docs/DENO-ATRIUM.md](docs/DENO-ATRIUM.md)
+
+## Setup
+
+    pnpm install     # also runs `git config core.hooksPath .githooks`
+
+Without pnpm, turn the commit hook on by hand: `git config core.hooksPath .githooks`.
+Machines and versions: [docs/SETUP.md](docs/SETUP.md).
+
+## Working here
+
+This repository is worked under the Unities: the code, its test, its doc line and its
+record are one commit. How to take a task from start to commit:
+[docs/working-on-a-task.md](docs/working-on-a-task.md).
