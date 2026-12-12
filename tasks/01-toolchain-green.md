@@ -15,8 +15,8 @@ with one command each, and I know which Node it needs.
 - [x] Claude: a Node version floor is written in `package.json` and `docs/SETUP.md`, with the reason for that number in this file's record
 - [x] Claude: one command runs the tests and one runs the type check; both are in `CLAUDE.md`, and a first test of a first TypeScript file under `src/` passes
 - [x] Claude: the source, test and manifest patterns in `.claude/hooks/unities.json` match the files this task created, or are changed in the same commit
-- [ ] Erez: on the Mac, after a fresh clone, `pnpm install`, the test command and the type-check command all finish without error; the Node and pnpm versions used are written in this file's record
-- [ ] Erez: on the Mac, `git commit` of a file added under `src/` with nothing else staged is refused by the hook
+- [x] Erez: on the Mac, after a fresh clone, `pnpm install`, the test command and the type-check command all finish without error; the Node and pnpm versions used are written in this file's record
+- [x] Erez: on the Mac, `git commit` of a file added under `src/` with nothing else staged is refused by the hook
 
 ## Decisions
 
@@ -120,3 +120,54 @@ task's scope (the Remotes section, the pnpm `PATH` note, the `test:hooks` timing
 listed here and none a choice.
 
 Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the staged diff and this file.
+
+## What was done
+
+Erez's two checks, run by Erez on the Mac on 2026-12-12 and pasted into the chat; boxes 4
+and 5 ticked from that output.
+
+- Fresh clone of `f8c8656` into `/tmp/atrium-check`; `pnpm install` ("Packages: +4",
+  the `prepare` script ran, lockfile up to date), `pnpm test` (3 tests, 3 pass, 0 fail)
+  and `pnpm run typecheck` (no output) all finished without error. Node v26.14.0, pnpm
+  12.28.0.
+- In that clone, `git commit` of `src/x.ts` staged alone was refused: "Incomplete scene:
+  no test change; no doc change; no task change."
+
+This answers the first section's "Left to Erez": both boxes there are now done, and the
+commit was pushed before Erez ran them. The clone's `HEAD` (`f8c8656`) was read from
+`/tmp/atrium-check` on disk, not from the paste; the paste shows no exit codes, so
+"without error" rests on the commands printing no error.
+
+The change is this file and `docs/PLAN.md`, whose line for step 01 the compiler moved
+to "done"; nothing in the code or the other docs was touched.
+
+Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the diff and Erez's pasted output; its findings are below, answered in this same change.
+
+## Review · 2026-12-12
+
+Found by that reader, on the record of Erez's checks. Both items were answered before
+the commit.
+
+### The record said only one file changed
+
+**Found** — The new section said "Only this file changes", while the diff also changes
+`docs/PLAN.md` (the compiler's status line for step 01).
+
+**Done when**
+
+- [x] the record → names `tasks/01-toolchain-green.md` and `docs/PLAN.md`, the second changed only by the compiler
+- [x] the code and the other docs → untouched, and the record says so
+
+**Not asked** — new claims about the code or other docs.
+
+### The first record still left two boxes to Erez
+
+**Found** — The first `## What was done` keeps "Left to Erez" for boxes 4 and 5, which
+are now ticked, so a reader from the top sees two states.
+
+**Done when**
+
+- [x] a reader of the file → sees from the second section that it answers the first's "Left to Erez"
+- [x] the first section's checks → left as written
+
+**Not asked** — rewriting or deleting the first section.
