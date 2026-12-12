@@ -22,7 +22,7 @@ dependencies into Atrium.
 - [x] Claude: the same test shows one lockfile for Atrium and the fixture, and that Atrium's own `package.json` names none of the fixture's dependencies
 - [x] Claude: a test with two fixture chambers that declare the same package shows how many copies are loaded, and the result is written in `docs/SPEC.md`
 - [x] Claude: `docs/SPEC.md` says where chambers sit on disk, how Atrium finds them and what a chamber's package exports; each of those choices is a decision in this file
-- [ ] Erez: on the Mac, with a second chamber directory added by hand as the spec describes, one install and one start show both chambers answering
+- [x] Erez: on the Mac, with a second chamber directory added by hand as the spec describes, one install and one start show both chambers answering
 
 ## Decisions
 
@@ -240,4 +240,38 @@ surface as an `ENOENT` stack naming neither; `isChamber` accepted `"atrium": []`
 - [x] a dependency without the field, such as `left-pad` → skipped and not imported
 
 **Not asked** — scanning workspace members, reading `devDependencies`.
+
+## What was done
+
+Erez's check for box 5, run by Erez on the Mac on 2026-12-12 with the commands of the
+first section's *Left to Erez* (as Claude restated them in the chat) and pasted into the
+chat; box 5 ticked from that output. This answers that *Left to Erez*.
+
+- In `~/atrium-host-check`, a host with `../dev/Atrium` and two chamber folders, `one`
+  and `two`, written by hand: `pnpm install` ended "Done in 92ms using pnpm v12.28.0",
+  and `pnpm exec atrium` printed `mounted one from /Users/erez/atrium-host-check/one`
+  and `mounted two from /Users/erez/atrium-host-check/two`.
+- The paste shows only the last lines. Afterwards `~/dev/Atrium/node_modules/typescript`
+  still linked into `~/atrium-host-check`, as the spec says a host's install does.
+  Claude ran `pnpm install` in `~/dev/Atrium`; it printed "Already up to date" and
+  "Done in 42ms using pnpm v12.28.0", and `readlink node_modules/typescript` still gave
+  `../../../atrium-host-check/node_modules/.pnpm/typescript@7.0.2/node_modules/typescript`.
+  `pnpm install --force` there printed "Done in 125ms using pnpm v12.28.0", after which
+  the link is `.pnpm/typescript@7.0.2/node_modules/typescript` and `tsc -p
+  tsconfig.json` printed nothing and exited 0. So the first section's clean-up step (a
+  plain `pnpm install`) does not do what it says; `docs/SPEC.md` now says `--force`, for
+  Atrium's checkout, the only one tried. Claude did not delete `~/atrium-host-check`;
+  it was gone by the time the reader below looked.
+
+The change is this file, `docs/SPEC.md` (that one paragraph) and `docs/PLAN.md`, whose
+line for step 02 the compiler moves to "done"; nothing in the code was touched.
+
+The reader's findings, answered before the commit: this section lacked its `Reviewed
+by:` line; it said `~/atrium-host-check` was still there, which it was not; it gave the
+install and type-check results without their output, now quoted; and the spec's `--force`
+rule named Dentro, which was not tried, and now names Atrium only. It also noted that the
+box's "answering" holds as this task defines it, the `mounted` line, since serving is
+task 03.
+
+Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the staged diff and Erez's pasted output.
 

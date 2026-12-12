@@ -101,9 +101,11 @@ stop the start with a line naming it.
 - Two chambers that declare the same version of a package share one copy, one module
   instance in the process. A different version is a second copy, loaded beside it.
 - The host's install rewrites each member's `node_modules` to point into the host's
-  store, Atrium's own included. A checkout belongs to one install at a time: after
-  `pnpm install` in `~/dev/Atrium` or `~/dev/Dentro` itself, run it in the host again
-  before starting, and the other way round. Open: whether the server's host uses
+  store, Atrium's own included. A checkout belongs to one install at a time. To take
+  `~/dev/Atrium` back, `pnpm install --force` in it; a plain `pnpm install` there says
+  "Already up to date" and leaves the links pointing into the host (seen 2026-12-12;
+  not yet tried for a chamber's checkout). Before starting the host again, run its
+  `pnpm install`. Open: whether the server's host uses
   checkouts of its own (phase 2).
 - Atrium's `prepare` script runs in the host's install too; it sets the git hook only
   where the folder has its own `.git`.
