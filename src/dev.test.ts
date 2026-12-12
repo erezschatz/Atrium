@@ -6,7 +6,7 @@ import { request } from 'node:http';
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { devEnv, isIgnored } from './dev.ts';
+import { devEnv, freePort, isIgnored } from './dev.ts';
 import { makeHost, removeHosts } from './test-host.ts';
 
 // `atrium dev` as a host runs it: the installed command, in the host's folder.
@@ -42,8 +42,8 @@ let source = '';
 let dev: Dev;
 const started: ChildProcess[] = [];
 
-const startDev = (): Dev => {
-  const child = spawn(commandIn(host), ['dev'], { cwd: host, env });
+const startDev = (withEnv: NodeJS.ProcessEnv = env): Dev => {
+  const child = spawn(commandIn(host), ['dev'], { cwd: host, env: withEnv });
   started.push(child);
   const lines: string[] = [];
   let pending = '';
@@ -303,9 +303,26 @@ test('typed in a folder that is no host, atrium dev says so in one line', async 
   assert.equal(result.stderr, `atrium: ${empty} has no package.json: run atrium in a host's folder\n`);
 });
 
-test('atrium dev listens on port 8000 unless ATRIUM_PORT names another', () => {
-  assert.equal(devEnv({}).ATRIUM_PORT, '8000');
-  assert.equal(devEnv({ ATRIUM_PORT: '8443' }).ATRIUM_PORT, '8443');
+test('with no ATRIUM_PORT, atrium dev takes a free port and keeps it when a change starts Atrium again', async () => {
+  const { ATRIUM_PORT: _unset, ...noPort } = env;
+  dev = startDev(noPort);
+  await answers('200 last local 7200000');
+  const first = port();
+  const from = dev.lines.length;
+  await writeFile(source, chamber('same port'));
+  await answers('200 same port local 7200000');
+  await printed(/^listening on port \d+$/, from);
+  assert.equal(port(), first);
+  assert.notEqual(first, 80);
+  dev.child.kill('SIGTERM');
+  assert.equal(await dev.exit, 0);
+});
+
+test('the port of atrium dev is ATRIUM_PORT when that is set, and otherwise one the system gives', async () => {
+  assert.equal(devEnv({}, 51234).ATRIUM_PORT, '51234');
+  assert.equal(devEnv({ ATRIUM_PORT: '8443' }, 51234).ATRIUM_PORT, '8443');
+  const port = await freePort();
+  assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
 });
 
 test('an argument the command does not know stops it with a line saying so', () => {

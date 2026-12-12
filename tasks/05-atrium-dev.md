@@ -379,3 +379,40 @@ In answer to the second review, still before the first commit of this task.
   read these fixes against the second review's lines.
 
 Reviewed by: the second `unities:validator` subagent, 2026-12-12, reading these fixes against its own items: every line of both reviews and acceptance boxes 1 to 4 hold; `pnpm run typecheck` printed no errors and `pnpm test` printed 70 tests, 70 pass, 0 fail
+
+## Decisions
+
+### 2026-12-12 · `atrium dev` takes a free port, once per run
+
+**Decision** — With no `ATRIUM_PORT`, `atrium dev` asks the system for a free port when
+it starts, and gives that port to every start of Atrium in that run. `ATRIUM_PORT`, set,
+is used as it is. No port number is written into Atrium for `atrium dev`.
+**Rejected** — 8000 as the default (D42). `ATRIUM_PORT=0` handed to each start, which
+gives a new port at every saved file and takes the open page away. Refusing to start
+without `ATRIUM_PORT`.
+**Why** — The maintainer, on 2026-12-12: for development "keep it open and random", and
+where a port matters it is configured. D42's reason was wrong about the choice: 8000 and
+80 were the only two Claude offered, the maintainer picked between them without
+preferring either, and neither was asked for. A fixed number can be taken by something
+else on the machine; a free one cannot. The port is taken once because the browser has
+the page open at that address. The costs, both in the spec: the address differs from
+one run to the next, and a page's own storage in the browser is kept per port. Between
+the system giving the port and Atrium listening on it, something else could take it;
+Atrium then says the port is in use and waits for the next change.
+Supersedes: D42
+
+## What was done
+
+- `src/dev.ts`: `freePort` listens on port 0, reads the port the system gave and lets
+  it go; `runDev` asks for one when `ATRIUM_PORT` is not set and gives it to every
+  child. `devPort` and the number 8000 are gone.
+- `src/dev.test.ts`: started without `ATRIUM_PORT`, `atrium dev` serves the chamber, and
+  after a changed file serves it on the same port, which is not 80; `devEnv` keeps a
+  set `ATRIUM_PORT`. The test of the default of 8000 is removed.
+- `docs/SPEC.md` and `README.md`: the port under `atrium dev`, and what a port that
+  changes between runs costs.
+- For the maintainer's box, in place of what the first section says of port 8000: the
+  `mounted` lines name the port, and it is the same after a change.
+- Checked: `pnpm run typecheck` and `pnpm test`, by the reader named below.
+
+Reviewed by: a third `unities:validator` subagent, 2026-12-12, reading the staged diff cold: all five questions hold; `pnpm run typecheck` printed no errors and `pnpm test` printed 71 tests, 71 pass, 0 fail. It noted that the test would also pass with a fixed port other than 80; that no number is written in is shown by reading `src/dev.ts`

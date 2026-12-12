@@ -212,7 +212,7 @@ starts once per process.
 | --- | --- | --- |
 | `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
-| `ATRIUM_PORT` | 443 with a certificate, 80 without; 8000 under `atrium dev` | the one port Atrium listens on; `0` picks a free one |
+| `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on; `0` picks a free one at every start |
 | `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
@@ -225,8 +225,12 @@ machine it is written on, and always as a member of a host; there is no mode in 
 chamber runs without Atrium. In the host's folder, `pnpm exec atrium dev` is the host's
 own start, kept running while the chambers are written:
 
-- it mounts and serves every chamber the host lists, as `atrium` does, on port 8000
-  unless `ATRIUM_PORT` names another, so `http://<name>.localhost:8000/`;
+- it mounts and serves every chamber the host lists, as `atrium` does, at
+  `http://<name>.localhost:<port>/`. With no `ATRIUM_PORT` the port is a free one the
+  system gives: taken once, printed in the `mounted` lines, and kept each time Atrium
+  is started again, so the open page stays where it is. It differs from one run of
+  `atrium dev` to the next, and a browser keeps a page's own storage (`localStorage`, a
+  service worker) per port, so a chamber that needs those kept sets `ATRIUM_PORT`;
 - it starts Atrium again, as a new process, whenever a file changes in a chamber's
   folder, in Atrium's `src` or `bin`, or the host's `package.json`; the chambers being
   replaced are stopped first. A chamber's folder here is the folder of any dependency of

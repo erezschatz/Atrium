@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
 import { realpath } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { join, sep } from 'node:path';
 import { readHost } from './chambers.ts';
 
@@ -13,12 +14,26 @@ import { readHost } from './chambers.ts';
 const atriumRoot = join(import.meta.dirname, '..');
 const command = join(atriumRoot, 'bin', 'atrium.ts');
 
-// Port 80, the plain command's default, is a browser's default and the
-// server's; on the machine chambers are written on, a port nothing else wants.
-export const devPort = '8000';
+// A port nothing is listening on, as the system gives one. Asked for once per
+// run and handed to every start, because ATRIUM_PORT=0 would give each start a
+// port of its own, and the page open in the browser would be gone at every
+// saved file.
+export const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, () => {
+      const address = probe.address();
+      probe.close(() => {
+        if (address !== null && typeof address === 'object') resolve(address.port);
+        else reject(new Error('the system gave no port'));
+      });
+    });
+  });
 
-export const devEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
-  ({ ...env, ATRIUM_PORT: env.ATRIUM_PORT ?? devPort });
+// ATRIUM_PORT, when set, is used as it is.
+export const devEnv = (env: NodeJS.ProcessEnv, port: number): NodeJS.ProcessEnv =>
+  ({ ...env, ATRIUM_PORT: env.ATRIUM_PORT ?? String(port) });
 
 // An install rewrites node_modules, and git writes into .git on a mere `git
 // status`; neither is a change to what runs.
@@ -64,6 +79,8 @@ export const runDev = async (hostRoot: string, env: NodeJS.ProcessEnv): Promise<
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
   }
+
+  const childEnv = devEnv(env, env.ATRIUM_PORT === undefined ? await freePort() : 0);
 
   let child: ChildProcess | undefined;
   let watchers: FSWatcher[] = [];
@@ -124,7 +141,7 @@ export const runDev = async (hostRoot: string, env: NodeJS.ProcessEnv): Promise<
     // alone and the child gets each signal once, from here.
     const running = spawn(process.execPath, [command], {
       cwd: hostRoot,
-      env: devEnv(env),
+      env: childEnv,
       stdio: ['ignore', 'inherit', 'inherit'],
       detached: true,
     });

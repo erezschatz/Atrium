@@ -702,3 +702,24 @@ to it is a change to what runs. An install is left unwatched because it rewrites
 spec says to save a file or start `atrium dev` again.
 
 Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D46 · 2026-12-12 · `atrium dev` takes a free port, once per run
+
+**Decision** — With no `ATRIUM_PORT`, `atrium dev` asks the system for a free port when
+it starts, and gives that port to every start of Atrium in that run. `ATRIUM_PORT`, set,
+is used as it is. No port number is written into Atrium for `atrium dev`.
+**Rejected** — 8000 as the default (D42). `ATRIUM_PORT=0` handed to each start, which
+gives a new port at every saved file and takes the open page away. Refusing to start
+without `ATRIUM_PORT`.
+**Why** — The maintainer, on 2026-12-12: for development "keep it open and random", and
+where a port matters it is configured. D42's reason was wrong about the choice: 8000 and
+80 were the only two Claude offered, the maintainer picked between them without
+preferring either, and neither was asked for. A fixed number can be taken by something
+else on the machine; a free one cannot. The port is taken once because the browser has
+the page open at that address. The costs, both in the spec: the address differs from
+one run to the next, and a page's own storage in the browser is kept per port. Between
+the system giving the port and Atrium listening on it, something else could take it;
+Atrium then says the port is in use and waits for the next change.
+Supersedes: D42
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
