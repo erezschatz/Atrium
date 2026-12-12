@@ -8,9 +8,9 @@ names the task that settles it.
 
 ## Why this project exists
 
-Erez runs a number of small web apps of his own. Run separately, each owns a server, a
+The maintainer runs a number of small web apps of their own. Run separately, each owns a server, a
 port, a login and its own copy of the same libraries. Atrium is the thing that runs them
-together, and the idea behind it, in his words:
+together, and the idea behind it, in the maintainer's words:
 
 > a runtime that imports applications like you import libraries
 
@@ -22,7 +22,7 @@ two reasons.
 1. **Deno is ending.** In October 2026 the Deno company's team joined Cloudflare. The
    runtime gets about a year of bug-fix and security releases, after which Deno-led
    development stops (announcement: deno.com/blog/cloudflare; The Register, 2026-10-16).
-2. **It was a host, not a runtime.** By Erez's own assessment the Deno version "wasn't
+2. **It was a host, not a runtime.** By the maintainer's own assessment the Deno version "wasn't
    really a runtime as much as a multi-tenant host": chambers were symlinked in, their
    dependencies were added by hand "from inside" Atrium, and nothing in a chamber ever
    called Atrium.
@@ -61,7 +61,7 @@ All chambers and Atrium are installed by **one install with one lockfile**, into
 process: a pnpm workspace whose root is a **host** (task 02, which proved it for
 TypeScript chambers).
 
-**The host.** A folder of Erez's, not the Atrium repository, plays the part of the
+**The host.** A folder of the maintainer's, not the Atrium repository, plays the part of the
 program that imports libraries. Its `package.json` lists `atrium` and each chamber as
 dependencies (`workspace:*`); its `pnpm-workspace.yaml` points at their folders, which
 may sit anywhere, such as `~/dev/Atrium` and `~/dev/Dentro`, by paths relative to the
@@ -185,8 +185,8 @@ which a chamber runs without Atrium.
 node:http / node:https → Request → login and session → dispatch by hostname → chamber handler → Response
 ```
 
-Each chamber answers on its own hostname, as in Deno Atrium; Erez kept that when he
-chose how hostnames are given (task 03). The browser isolates
+Each chamber answers on its own hostname, as in Deno Atrium; the maintainer kept that in
+choosing how hostnames are given (task 03). The browser isolates
 storage, cookies and service workers per origin, so a hostname per chamber keeps
 chambers out of each other's browser state.
 
@@ -223,5 +223,5 @@ The Unities tooling (`.claude/hooks/`, `scripts/`) uses only `node:` built-ins.
 ## Development and verification
 
 Claude writes the code, the tests, the doc line and the record, runs the tests and
-reports what they printed. Erez runs Atrium on the Mac and says whether it works. Detail
+reports what they printed. The maintainer runs Atrium on the Mac and says whether it works. Detail
 in `CLAUDE.md`, *Division of labour*.

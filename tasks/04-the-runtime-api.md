@@ -8,7 +8,7 @@ other three starting services: config, lifecycle, and identity and data. Identit
 means the chamber can ask who is making a request; the login that answers it for real is
 task 07, and until then the answer is a stand-in.
 
-Erez did not rule on these services one by one at the kickoff. If building them shows the
+The maintainer did not rule on these services one by one at the kickoff. If building them shows the
 list is wrong, this task changes it by a decision.
 
 **Promise** — My app asks Atrium for its settings, for a place to keep its data and for

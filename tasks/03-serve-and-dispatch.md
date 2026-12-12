@@ -14,7 +14,7 @@ gets the requests for its own hostname.
 - [x] Claude: a test starts Atrium with two fixture chambers and shows a request for each hostname reaching the right chamber, and a request for an unknown hostname refused
 - [x] Claude: a test shows Atrium serving HTTPS from a certificate and key it is given, and plain HTTP behind a proxy with `X-Forwarded-Proto` respected
 - [x] Claude: `docs/SPEC.md` states what a chamber exports to receive requests; the choice is a decision in this file
-- [ ] Erez: on the Mac, with a local certificate, a browser opens two fixture chambers on two hostnames
+- [ ] Maintainer: on the Mac, with a local certificate, a browser opens two fixture chambers on two hostnames
 
 ## Decisions
 
@@ -25,8 +25,8 @@ gets the requests for its own hostname.
 a chamber never sees Node's request objects. Atrium calls `fetch` with the default
 export as `this`.
 **Rejected** — A `node:http` request listener, `(req, res)`.
-**Why** — Erez chose `{ fetch }` over the Fetch API on 2026-12-12, from the two Claude
-put to him. Every existing chamber is written this way on Deno (Dentro's `mod.ts`
+**Why** — The maintainer chose `{ fetch }` over the Fetch API on 2026-12-12, from the two Claude
+offered. Every existing chamber is written this way on Deno (Dentro's `mod.ts`
 already exports exactly this handler), Node 26 has the types built in, and they do not
 tie a chamber to Node. Calling `fetch` with the default export as `this` is Claude's
 addition, so that a chamber written as an object with methods works as it reads.
@@ -38,7 +38,7 @@ addition, so that a chamber written as an object with methods works as it reads.
 hostname under `atrium.hostnames`. A hostname for a non-chamber and two chambers on one
 hostname stop the start.
 **Rejected** — The chamber naming its own hostname in its `atrium` field.
-**Why** — Erez chose it on 2026-12-12, from the two Claude put to him. A hostname is a
+**Why** — The maintainer chose it on 2026-12-12, from the two Claude offered. A hostname is a
 fact of the deployment: the same chamber can answer on different names in different
 hosts, and Deno Atrium's `<name>.<ATRIUM_DOMAIN>` with a full-domain override carries
 over. The scoped-name rule and the two refusals are Claude's, so that a typo in the map
@@ -75,7 +75,7 @@ ignored. `X-Forwarded-Host` is not read.
 `X-Forwarded-Host`.
 **Why** — Plain HTTP is the behind-a-proxy mode, as in Deno Atrium, which trusted the
 header the same way. It changes only the URL the chamber sees, not where the request
-goes. A list of proxies is setup phase 1 does not need. The proxies Erez runs pass
+goes. A list of proxies is setup phase 1 does not need. The proxies the maintainer runs pass
 `Host` through.
 
 ### 2026-12-12 · A failing chamber gets a 500, not a crash
@@ -132,7 +132,7 @@ throwaway or not. `openssl` is on the Mac and on any server; it is written in
 ## What was done
 
 Atrium now serves: one server, dispatch by hostname, HTTPS from a certificate or plain
-HTTP behind a proxy. The contract and the hostname rule are the ones Erez chose.
+HTTP behind a proxy. The contract and the hostname rule are the ones the maintainer chose.
 
 **Built.**
 
@@ -192,12 +192,12 @@ HTTP behind a proxy. The contract and the hostname rule are the ones Erez chose.
   its fix only with the whole body sent, as a browser would send it, so it sends the
   whole body. No temporary host or certificate folder is left in `$TMPDIR`.
 - `pnpm run typecheck`: no output, exit 0.
-- Erez's steps below, run first in the session's scratch folder against a copy of
+- The maintainer's steps below, run first in the session's scratch folder against a copy of
   Atrium: the command printed `mounted alpha … at https://alpha.localhost:8443/`, the
   same for `beta`, and `listening on port 8443`; `curl --cacert cert.pem` to each
   hostname got that chamber's page with its `https://` URL.
 
-**Left to Erez** (box 4). In a terminal:
+**Left to the maintainer** (box 4). In a terminal:
 
 ```
 mkdir -p ~/atrium-host-check/alpha ~/atrium-host-check/beta && cd ~/atrium-host-check
@@ -270,14 +270,14 @@ the old `HEAD` test passed with or without that branch.
 
 **Not asked** — making Atrium answer HEAD itself without calling the chamber.
 
-### Binding `this` is credited to Erez's choice but was not part of it
+### Binding `this` is credited to the maintainer's choice but was not part of it
 
-**Found** — the `{ fetch }` decision's Why gave the whole entry to Erez, while binding
+**Found** — the `{ fetch }` decision's Why gave the whole entry to the maintainer, while binding
 `this` was Claude's addition.
 
 **Done when**
 
-- [x] the decision record → states which parts Erez chose and which Claude added, as the hostname decision does
+- [x] the decision record → states which parts the maintainer chose and which Claude added, as the hostname decision does
 
 **Not asked** — any change to the binding itself.
 

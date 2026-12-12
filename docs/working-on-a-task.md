@@ -1,6 +1,6 @@
 # Working on a task
 
-For whoever picks up work in Atrium: Erez, or a Claude session. `tasks/README.md` is the
+For whoever picks up work in Atrium: the maintainer, or a Claude session. `tasks/README.md` is the
 file format; this page is the practice. The agent-facing rule is the *Unities* section of
 `CLAUDE.md`.
 
@@ -51,7 +51,7 @@ In the same commit as the code:
    is only corrected, never added to as new work; more work is a further section.
 
    A box is ticked by whoever performed its check, Claude included: a box checked by
-   reading the code or by a command whose output is reported is ticked by Claude. Erez is
+   reading the code or by a command whose output is reported is ticked by Claude. The maintainer is
    handed only the boxes that can only be checked by running Atrium, each with what to do
    and what should be seen.
 5. Compile the record, then commit:
@@ -95,6 +95,6 @@ is a further `## What was done` section.
 
 - [ ] task file exists; context untouched
 - [ ] code, test, doc line, and `## Decisions` for any choice — in one commit
-- [ ] boxes Claude could check are ticked; the rest handed to Erez with what to do and see
+- [ ] boxes Claude could check are ticked; the rest handed to the maintainer with what to do and see
 - [ ] `## What was done` last, ending in `Reviewed by:`
 - [ ] record compiled, `docs/DECISIONS.md` / `docs/PLAN.md` staged

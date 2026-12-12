@@ -2,16 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assignHostnames, defaultHostname, hostnamesOf } from './hostnames.ts';
 
-const chambers = [{ name: 'dentro' }, { name: 'yubin' }, { name: '@erez/bract' }];
+const chambers = [{ name: 'dentro' }, { name: 'yubin' }, { name: '@example/bract' }];
 
 test('a chamber answers on <name>.<domain> by default, a scoped one on its last part', () => {
   assert.equal(defaultHostname('dentro', 'example.net'), 'dentro.example.net');
-  assert.equal(defaultHostname('@erez/bract', 'example.net'), 'bract.example.net');
+  assert.equal(defaultHostname('@example/bract', 'example.net'), 'bract.example.net');
   const routes = assignHostnames(chambers, 'example.net');
   assert.deepEqual([...routes].map(([hostname, chamber]) => [hostname, chamber.name]), [
     ['dentro.example.net', 'dentro'],
     ['yubin.example.net', 'yubin'],
-    ['bract.example.net', '@erez/bract'],
+    ['bract.example.net', '@example/bract'],
   ]);
 });
 

@@ -6,7 +6,7 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 
 | Machine | Role | State on 2026-12-09 |
 | --- | --- | --- |
-| Erez's Mac | development, and where phase 1 is verified | repository at `~/dev/Atrium`; the Deno predecessor at `~/dev/Atrium-deno` |
+| The maintainer's Mac | development, and where phase 1 is verified | repository at `~/dev/Atrium`; the Deno predecessor at `~/dev/Atrium-deno` |
 | The Atrium server | where Deno Atrium still runs | untouched by phase 1; deployment is phase 2 |
 
 ## Toolchain

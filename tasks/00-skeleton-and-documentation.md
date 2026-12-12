@@ -2,9 +2,9 @@
 
 ## Context
 
-Asked by Erez on 2026-12-09, in a chat with Claude, through `/unities:unities-project`:
+Asked by the maintainer on 2026-12-09, in a chat with Claude, through `/unities:unities-project`:
 create a real project for the Node rewrite of Atrium. The chat started from the end of
-Deno, went through how Atrium should be done on Node, and ended with a kickoff. Erez
+Deno, went through how Atrium should be done on Node, and ended with a kickoff. The maintainer
 will replace the Atrium snapshot on GitHub with a clean repository made from this one.
 
 The predecessor's repository was moved from `~/dev/Atrium` to `~/dev/Atrium-deno` so that
@@ -22,8 +22,8 @@ without this conversation.
 
 ## Decisions
 
-Each entry says where it came from: what Erez said in the kickoff chat, what he chose from
-a set of options Claude put to him, or what was carried from Deno Atrium without being
+Each entry says where it came from: what the maintainer said in the kickoff chat, what the maintainer chose from
+a set of options Claude offered, or what was carried from Deno Atrium without being
 asked again.
 
 ### 2026-12-09 · Strict staging: the commit is the scene
@@ -32,7 +32,7 @@ asked again.
 and its task record; `git commit` refuses an incomplete scene.
 **Rejected** — Adapted (the pull request is the scene).
 **Why** — One developer, whose commits are statements. Carried from Deno Atrium D1
-(Erez, 2026-11-14) and not asked again at this kickoff.
+(the maintainer, 2026-11-14) and not asked again at this kickoff.
 
 ### 2026-12-09 · Claude Code is the only agent; no design reader at the commit
 
@@ -40,22 +40,22 @@ and its task record; `git commit` refuses an incomplete scene.
 `CLAUDE.md` and no Codex binding is installed. No design reader reads commits:
 `"designReader": false`.
 **Rejected** — `AGENTS.md` with Codex bindings; a design reader beside the cold reader.
-**Why** — Carried from Deno Atrium D21 and D22 (Erez, 2026-12-07) and not asked again at
+**Why** — Carried from Deno Atrium D21 and D22 (the maintainer, 2026-12-07) and not asked again at
 this kickoff.
 
 ### 2026-12-09 · Claude runs the tests; Erez runs the program
 
 **Decision** — Claude runs the tests and the type check and reports what they printed;
-that run is the check. Erez runs Atrium and says whether a feature works.
-**Rejected** — Erez repeating test runs; Claude claiming a feature works where it runs.
-**Why** — Carried from Deno Atrium D23 (Erez, 2026-12-07) and not asked again at this
+that run is the check. The maintainer runs Atrium and says whether a feature works.
+**Rejected** — The maintainer repeating test runs; Claude claiming a feature works where it runs.
+**Why** — Carried from Deno Atrium D23 (the maintainer, 2026-12-07) and not asked again at this
 kickoff.
 
 ### 2026-12-09 · Node, not Deno or Bun
 
-**Decision** — Atrium and everything of Erez's that ran on Deno moves to Node.
+**Decision** — Atrium and everything of the maintainer's that ran on Deno moves to Node.
 **Rejected** — Staying on Deno; waiting for a community fork of Deno; Bun.
-**Why** — Erez, in the chat. The Deno company's team joined Cloudflare in October 2026
+**Why** — The maintainer, in the chat. The Deno company's team joined Cloudflare in October 2026
 and Deno-led development ends about a year later. Bun is one company's runtime, the same
 shape as what just ended: "I'm not doing bun, we'll do it node all the way, fool me once".
 
@@ -66,7 +66,7 @@ repository is written new, to the idea: "a runtime that imports applications lik
 import libraries", one process and one dependency tree. Code size is not a criterion.
 **Rejected** — Porting Deno Atrium's files with the fewest changes: its import map kept
 alive by a module-resolution hook in `atrium.ts`, or by Node's `--preserve-symlinks`.
-**Why** — Erez, in the chat: "I think you're looking at the existing code and saying 'how
+**Why** — The maintainer, in the chat: "I think you're looking at the existing code and saying 'how
 do we keep this running with minimal changes' and I'm saying 'this is the vision, how do
 we recreate it'." And of the old one: "it wasn't really a runtime as much as a
 multi-tenant host."
@@ -82,9 +82,9 @@ and registered by path (Deno Atrium D13, D14). An install per chamber: "an
 over-engineered pm2 with nginx routing". Chambers installed into `node_modules` as git
 dependencies, on the understanding, not checked at kickoff, that Node does not run
 TypeScript from inside `node_modules`.
-**Why** — Erez, in the chat: "The chamber should've declared its own dependencies", and
-a single dependency tree is half of what he means by Atrium. The workspace was Claude's
-proposal for getting both; Erez took it as the direction. That it works for TypeScript
+**Why** — The maintainer, in the chat: "The chamber should've declared its own dependencies", and
+a single dependency tree is half of what the maintainer means by Atrium. The workspace was Claude's
+proposal for getting both; the maintainer took it as the direction. That it works for TypeScript
 chambers is not yet shown.
 Milestone: After 02: a TypeScript chamber with a dependency of its own runs inside Atrium's process, from one install and one lockfile. Nothing later is worth building if this fails.
 
@@ -97,8 +97,8 @@ chamber runs without Atrium.
 **Rejected** — Deno Atrium's contract, where a chamber was a `fetch` handler and a domain
 and Atrium only called it (its D8, D10). A runtime API that stays optional so a chamber
 can also run alone.
-**Why** — Erez, in the chat: "Why not have atrium being like a real runtime?" The
-chambers are his own apps, so nobody needs one to run without Atrium. Today a chamber is
+**Why** — The maintainer, in the chat: "Why not have atrium being like a real runtime?" The
+chambers are the maintainer's own apps, so nobody needs one to run without Atrium. Today a chamber is
 checked alone and first meets Atrium at deployment; under `atrium dev` the machine it is
 written on and the server run the same code path.
 
@@ -109,7 +109,7 @@ does for itself today: listening, config, lifecycle (`start` / `stop`), identity
 data. A fifth is added only when a second chamber needs it.
 **Rejected** — Designing the API in full before any chamber uses it.
 **Why** — Every chamber depends on this contract, so each addition is paid for in all of
-them. This was Claude's advice in the chat. Erez did not rule on the four one by one; he
+them. This was Claude's advice in the chat. The maintainer did not rule on the four one by one, and
 closed the discussion with "I think we covered all bases". Tasks 03 and 04 fix the names
 and shapes, and may change this list by a decision.
 
@@ -118,7 +118,7 @@ and shapes, and may change this list by a decision.
 **Decision** — Boxing-Clever, Dentro, Yubin and Bract are chambers. Mandy is not. A
 chamber may be front-only: a package of static files with no handlers.
 **Rejected** — Treating every app that had a Deno backend as a chamber.
-**Why** — Erez, in the chat: "Mandy was never an atrium project, deno was just my go to
+**Why** — The maintainer, in the chat: "Mandy was never an atrium project, deno was just my go to
 backend solution. Boxing-clever yes, dentro, yubin, bract even, I specifically wanted my
 own stuff to be ran that way." On front-only: there is one today and it will probably be
 rewritten as a fuller app, so it gets no special design.
@@ -128,7 +128,7 @@ rewritten as a fuller app, so it gets no special design.
 **Decision** — Dentro is the chamber that shows the design holds for a real app.
 **Rejected** — Yubin (the heaviest dependency tree, no tests); Boxing-Clever (just
 deployed, the largest); a toy chamber written for the purpose.
-**Why** — Erez chose it from those four at the kickoff. It is small, has two dependencies
+**Why** — The maintainer chose it from those four at the kickoff. It is small, has two dependencies
 of its own and has tests. Turning Dentro into a chamber is therefore part of phase 1. It
 is done in Dentro's repository and recorded there; task 06 here is Atrium's side of it
 and the run that shows the two together.
@@ -141,8 +141,8 @@ Atrium on the Mac with Dentro and Domo mounted. Domo and runtime-owned bundling 
 are in phase 1.
 **Rejected** — A week of use on the server, or a day on the server, as the final run.
 Cutting Domo or bundling from phase 1.
-**Why** — Erez chose "local only" for the final run, and chose two cuts out of four
-offered: the browser-side API and mounting without a restart. He did not cut Domo or
+**Why** — The maintainer chose "local only" for the final run, and chose two cuts out of four
+offered: the browser-side API and mounting without a restart. The maintainer did not cut Domo or
 bundling.
 Not in scope: deploying to the server, and retiring Deno Atrium there (phase 2).
 Not in scope: a browser-side runtime API (front code asking Atrium who the person is, or to store something).
@@ -157,7 +157,7 @@ framework in Atrium's core; one hostname per chamber; `src/` for the runtime and
 for its command, with tests beside the unit; a file is split at about 400 lines.
 **Rejected** — A compile step for the server. An HTTP framework in the core. Chambers
 under paths of one hostname. A separate test folder.
-**Why** — None of these was put to Erez at the kickoff. The first three are how Deno
+**Why** — None of these was put to the maintainer at the kickoff. The first three are how Deno
 Atrium worked (no build step; its D9; a hostname per chamber) and the design discussed
 in the chat assumed them. The folder and file-size rules are the defaults the Unities
 skeleton asks `CLAUDE.md` to state. They are written down so that a session has
@@ -179,8 +179,8 @@ Planted from the `unities` plugin at 0.8.0 (runbook dated 2026-12-07), byte for 
 `.claude/hooks/unities.manifest.json`, `scripts/compile-record.mjs`,
 `scripts/compile-changelog.mjs`. `tasks/README.md`, `tasks/_template.md` and
 `docs/reviewer.md` are the runbook's Appendix D and G, cut out of it unchanged. The
-master used was Erez's checkout at `~/dev/Unities`, because the copy of the plugin synced
-into the session that did this work was 0.6.5, older than what his other repositories
+master used was the maintainer's checkout at `~/dev/Unities`, because the copy of the plugin synced
+into the session that did this work was 0.6.5, older than what the maintainer's other repositories
 run.
 
 Written for this repository: `.claude/settings.json` (the `Stop` hook, and the
@@ -234,7 +234,7 @@ the Mac's folder; nothing was run by macOS itself, and no hook was fired by Clau
 - No remote is set and nothing was pushed.
 - `pnpm` was not used; the scripts were run with `node`.
 - The two files under `.claude/` that are this repository's own were written through a
-  shell on the Mac, with Erez's permission given in the chat, after the session's file
+  shell on the Mac, with the maintainer's permission given in the chat, after the session's file
   tool refused to write into `.claude`.
 
 Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the whole tree (nothing was committed before this, so the tree is the diff).

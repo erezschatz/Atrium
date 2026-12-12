@@ -22,13 +22,13 @@ dependencies into Atrium.
 - [x] Claude: the same test shows one lockfile for Atrium and the fixture, and that Atrium's own `package.json` names none of the fixture's dependencies
 - [x] Claude: a test with two fixture chambers that declare the same package shows how many copies are loaded, and the result is written in `docs/SPEC.md`
 - [x] Claude: `docs/SPEC.md` says where chambers sit on disk, how Atrium finds them and what a chamber's package exports; each of those choices is a decision in this file
-- [x] Erez: on the Mac, with a second chamber directory added by hand as the spec describes, one install and one start show both chambers answering
+- [x] Maintainer: on the Mac, with a second chamber directory added by hand as the spec describes, one install and one start show both chambers answering
 
 ## Decisions
 
 ### 2026-12-12 · A host folder is the workspace root and the list of chambers
 
-**Decision** — Atrium runs from a host: a folder of Erez's, not the Atrium repository,
+**Decision** — Atrium runs from a host: a folder of the maintainer's, not the Atrium repository,
 whose `package.json` lists `atrium` and each chamber as `workspace:*` dependencies and
 whose `pnpm-workspace.yaml` points at their folders, wherever they are. The host's
 lockfile is the one lockfile. Atrium mounts the host's `dependencies` that mark
@@ -36,7 +36,7 @@ themselves as chambers, and nothing else.
 **Rejected** — The Atrium repository as the workspace root, with a gitignored
 `chambers/` folder of links or clones and every marked workspace package mounted.
 Scanning the workspace's packages instead of reading the host's dependencies.
-**Why** — Erez chose it on 2026-12-12, from the two layouts Claude put to him, both
+**Why** — The maintainer chose it on 2026-12-12, from the two layouts Claude offered, both
 tried in a scratch folder first. The host's `package.json` is literally a program
 importing applications as libraries, and the Atrium repository names no chamber. The
 other layout keeps the list of mounted chambers as gitignored state inside Atrium, close
@@ -49,7 +49,7 @@ holding an object (empty for now). Its main export (`exports`) is a TypeScript m
 whose default export is the chamber; task 03 gives that its shape.
 **Rejected** — No marker: importing every dependency of the host and mounting those
 whose default export looks like a chamber.
-**Why** — Erez chose it on 2026-12-12, from the two Claude put to him. A field is read
+**Why** — The maintainer chose it on 2026-12-12, from the two Claude offered. A field is read
 without running the package's code, so a host can depend on an ordinary library without
 Atrium importing it to find out.
 
@@ -92,7 +92,7 @@ Found by the review below.
 folder (`pnpm exec atrium`). It refuses a Node below the floor, mounts the chambers and
 prints one line per chamber. It serves nothing.
 **Rejected** — Leaving the command to task 03, which serves.
-**Why** — Erez's box needs "one install and one start" in a host, and the floor check of
+**Why** — The maintainer's box needs "one install and one start" in a host, and the floor check of
 task 01 was waiting for a caller.
 
 ### 2026-12-12 · `prepare` sets the git hook only in a folder with its own `.git`
@@ -108,7 +108,7 @@ repository, and would then set that repository's hook.
 
 ## What was done
 
-The pnpm workspace holds, with the host layout and marker Erez chose. Run on the Mac
+The pnpm workspace holds, with the host layout and marker the maintainer chose. Run on the Mac
 with Node 26.14.0 and pnpm 12.28.0.
 
 **Tried first, in the session's scratch folder** (not committed): a host with two
@@ -158,7 +158,7 @@ included; and Atrium's `prepare` failed that install, which is fixed here.
   (`node_modules/typescript` links to its own `.pnpm`); `core.hooksPath` still
   `.githooks`.
 
-**Left to Erez** (box 5). This shows two chambers mounted and loaded; serving requests
+**Left to the maintainer** (box 5). This shows two chambers mounted and loaded; serving requests
 is task 03, so "answering" here is the `mounted` line. Note that the host's install
 re-points `~/dev/Atrium/node_modules` into the host; run `pnpm install` in
 `~/dev/Atrium` afterwards.
@@ -174,7 +174,7 @@ printf 'packages:\n  - ../dev/Atrium\n  - one\n  - two\n' > pnpm-workspace.yaml
 pnpm install && pnpm exec atrium
 ```
 
-It should print `mounted one from /Users/erez/atrium-host-check/one` and the same for
+It should print `mounted one from /Users/<name>/atrium-host-check/one` and the same for
 `two`. Then `rm -rf ~/atrium-host-check` and `pnpm install` in `~/dev/Atrium`.
 
 Claude ran these lines in the scratch folder first, with the Atrium path pointing at a
@@ -243,14 +243,14 @@ surface as an `ENOENT` stack naming neither; `isChamber` accepted `"atrium": []`
 
 ## What was done
 
-Erez's check for box 5, run by Erez on the Mac on 2026-12-12 with the commands of the
-first section's *Left to Erez* (as Claude restated them in the chat) and pasted into the
-chat; box 5 ticked from that output. This answers that *Left to Erez*.
+The maintainer's check for box 5, run by the maintainer on the Mac on 2026-12-12 with the commands of the
+first section's *Left to the maintainer* (as Claude restated them in the chat) and pasted into the
+chat; box 5 ticked from that output. This answers that *Left to the maintainer*.
 
 - In `~/atrium-host-check`, a host with `../dev/Atrium` and two chamber folders, `one`
   and `two`, written by hand: `pnpm install` ended "Done in 92ms using pnpm v12.28.0",
-  and `pnpm exec atrium` printed `mounted one from /Users/erez/atrium-host-check/one`
-  and `mounted two from /Users/erez/atrium-host-check/two`.
+  and `pnpm exec atrium` printed `mounted one from /Users/<name>/atrium-host-check/one`
+  and `mounted two from /Users/<name>/atrium-host-check/two`.
 - The paste shows only the last lines. Afterwards `~/dev/Atrium/node_modules/typescript`
   still linked into `~/atrium-host-check`, as the spec says a host's install does.
   Claude ran `pnpm install` in `~/dev/Atrium`; it printed "Already up to date" and
@@ -273,5 +273,5 @@ rule named Dentro, which was not tried, and now names Atrium only. It also noted
 box's "answering" holds as this task defines it, the `mounted` line, since serving is
 task 03.
 
-Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the staged diff and Erez's pasted output.
+Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the staged diff and the maintainer's pasted output.
 

@@ -16,4 +16,4 @@ my machine, with no login in the way, and restarts when I change a file.
 - [ ] Claude: a test shows the chamber's own declared dependencies resolved without anything added to Atrium
 - [ ] Claude: a test shows a change to a chamber file picked up without restarting by hand
 - [ ] Claude: `README.md` and `docs/SPEC.md` say how a chamber's repository gets the command
-- [ ] Erez: on the Mac, in a fixture chamber's directory, the command starts it; a browser shows it; an edit to its page shows after a reload
+- [ ] Maintainer: on the Mac, in a fixture chamber's directory, the command starts it; a browser shows it; an edit to its page shows after a reload

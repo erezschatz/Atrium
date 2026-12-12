@@ -18,6 +18,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [08-domo](../tasks/08-domo.md) — Domo
 - [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
 - [10-final-run](../tasks/10-final-run.md) — Final run
+- [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
 
 ## Milestones
 

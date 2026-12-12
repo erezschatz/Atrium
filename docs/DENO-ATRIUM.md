@@ -1,7 +1,7 @@
 # Deno Atrium — the predecessor
 
 The Atrium that ran before this one. Its repository is kept as reference at
-`~/dev/Atrium-deno` on Erez's Mac (Phorge: `source/Atrium`), last commit `79e9e78`
+`~/dev/Atrium-deno` on the maintainer's Mac (Phorge: `source/Atrium`), last commit `79e9e78`
 (2026-12-07). Read it there; nothing is copied from it without a task.
 
 This page says how the old one did each thing and what becomes of it here. Three

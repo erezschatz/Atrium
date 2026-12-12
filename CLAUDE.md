@@ -71,21 +71,25 @@ the task file to a reader that has not seen the work — a read-only subagent, n
 yourself — to carry out `docs/reviewer.md`; write what it finds into the task file and
 its name on the record's `Reviewed by:` line. The agent runs the type check and the tests
 itself and reports what they printed; that run is the check, and nobody repeats it. It
-does not claim a feature works where it runs; Erez does. A box you checked by
+does not claim a feature works where it runs; the maintainer does. A box you checked by
 reading the code or by a command whose output you report, or a review box the reader
 found to hold, you tick; do not ask anyone to tick it for you. A box that can only be
-checked by running the program you leave open and hand to Erez, those boxes alone, each
+checked by running the program you leave open and hand to the maintainer, those boxes alone, each
 with what to do and what should be seen. The developer's side of all this is
 `docs/working-on-a-task.md`.
 
 ## Division of labour
 
+The repository is public. It names no person: the one who runs and owns the project is
+*the maintainer* (`Maintainer:` as the actor of an acceptance box), in records, docs and
+commit messages alike.
+
 Claude writes the code, its tests, the doc line and the task record; runs the tests and
-the type check; and reports their output. A run Claude reports is the check, and Erez
+the type check; and reports their output. A run Claude reports is the check, and the maintainer
 does not repeat it.
 
-Erez runs Atrium on the Mac, opens the affected chamber in a browser, and says whether it
-works. A record says a feature was "verified" only with Erez's date and what Erez ran.
+The maintainer runs Atrium on the Mac, opens the affected chamber in a browser, and says whether it
+works. A record says a feature was "verified" only with the maintainer's date and what the maintainer ran.
 
 Claude does not start work on a chamber's own repository from here. A change a chamber
 needs is described in the task's record, for that repository to take up.

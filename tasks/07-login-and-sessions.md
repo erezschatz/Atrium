@@ -20,4 +20,4 @@ be public can be.
 - [ ] Claude: a test shows a chamber asking who made a request and getting the identity that logged in
 - [ ] Claude: a test shows a tampered or expired session refused
 - [ ] Claude: each of the four open points in `docs/DENO-ATRIUM.md` (the token's shape, unrelated domains, public assets, the session-check script) is marked ported or dropped, by a decision in this file
-- [ ] Erez: on the Mac, logging in once opens two chambers on two hostnames
+- [ ] Maintainer: on the Mac, logging in once opens two chambers on two hostnames

@@ -4,7 +4,7 @@
 
 From the kickoff of 2026-12-09 (`tasks/00-skeleton-and-documentation.md`). Before any
 feature, the tools this repository depends on are shown to work on the machine where
-Atrium is developed: Erez's Mac. The skeleton's own checks were run in a Linux
+Atrium is developed: the maintainer's Mac. The skeleton's own checks were run in a Linux
 environment, not there.
 
 **Promise** — I can clone this, install, and run the tests and the type check on my Mac
@@ -15,8 +15,8 @@ with one command each, and I know which Node it needs.
 - [x] Claude: a Node version floor is written in `package.json` and `docs/SETUP.md`, with the reason for that number in this file's record
 - [x] Claude: one command runs the tests and one runs the type check; both are in `CLAUDE.md`, and a first test of a first TypeScript file under `src/` passes
 - [x] Claude: the source, test and manifest patterns in `.claude/hooks/unities.json` match the files this task created, or are changed in the same commit
-- [x] Erez: on the Mac, after a fresh clone, `pnpm install`, the test command and the type-check command all finish without error; the Node and pnpm versions used are written in this file's record
-- [x] Erez: on the Mac, `git commit` of a file added under `src/` with nothing else staged is refused by the hook
+- [x] Maintainer: on the Mac, after a fresh clone, `pnpm install`, the test command and the type-check command all finish without error; the Node and pnpm versions used are written in this file's record
+- [x] Maintainer: on the Mac, `git commit` of a file added under `src/` with nothing else staged is refused by the hook
 
 ## Decisions
 
@@ -70,7 +70,7 @@ it, and it exercises a JSON import and a `.ts` import under type stripping.
 
 Node floor, test command and type-check command, on the Mac (Node 26.14.0, pnpm
 12.28.0 called as `~/Library/pnpm/bin/pnpm`, because this session's `PATH` lacked
-`~/Library/pnpm/bin`; Erez's own shell has it).
+`~/Library/pnpm/bin`; the maintainer's own shell has it).
 
 - `package.json`: `engines.node` `>=26`; scripts `test` and `typecheck`; dev
   dependencies `typescript` ^7.0.2 and `@types/node` ^26.6.12. `pnpm-lock.yaml` is new.
@@ -96,11 +96,11 @@ Node floor, test command and type-check command, on the Mac (Node 26.14.0, pnpm
   probe importing `./nope` without an extension: exits 1 with TS2834. Probe removed.
 - A probe file `src/_probe.ts`, staged alone: `git commit` exits 1 with "Incomplete
   scene: no test change; no doc change; no task change." Probe unstaged and removed. This
-  is the check of Erez's last box, run by Claude; the box stays Erez's.
+  is the check of the maintainer's last box, run by Claude; the box stays the maintainer's.
 - `pnpm run test:hooks` (before any change): 121 tests, 120 pass, 0 fail, 1 skipped, in
   134 s.
 
-**Left to Erez.**
+**Left to the maintainer.**
 
 - Box 4: in a fresh clone on the Mac (`git clone git@github.com:erezschatz/Atrium.git
   /tmp/atrium-check && cd /tmp/atrium-check`), run `pnpm install`, `pnpm test` and
@@ -123,7 +123,7 @@ Reviewed by: a read-only Claude subagent that had not seen the work, carrying ou
 
 ## What was done
 
-Erez's two checks, run by Erez on the Mac on 2026-12-12 and pasted into the chat; boxes 4
+The maintainer's two checks, run by the maintainer on the Mac on 2026-12-12 and pasted into the chat; boxes 4
 and 5 ticked from that output.
 
 - Fresh clone of `f8c8656` into `/tmp/atrium-check`; `pnpm install` ("Packages: +4",
@@ -133,19 +133,19 @@ and 5 ticked from that output.
 - In that clone, `git commit` of `src/x.ts` staged alone was refused: "Incomplete scene:
   no test change; no doc change; no task change."
 
-This answers the first section's "Left to Erez": both boxes there are now done, and the
-commit was pushed before Erez ran them. The clone's `HEAD` (`f8c8656`) was read from
+This answers the first section's "Left to the maintainer": both boxes there are now done, and the
+commit was pushed before the maintainer ran them. The clone's `HEAD` (`f8c8656`) was read from
 `/tmp/atrium-check` on disk, not from the paste; the paste shows no exit codes, so
 "without error" rests on the commands printing no error.
 
 The change is this file and `docs/PLAN.md`, whose line for step 01 the compiler moved
 to "done"; nothing in the code or the other docs was touched.
 
-Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the diff and Erez's pasted output; its findings are below, answered in this same change.
+Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the diff and the maintainer's pasted output; its findings are below, answered in this same change.
 
 ## Review · 2026-12-12
 
-Found by that reader, on the record of Erez's checks. Both items were answered before
+Found by that reader, on the record of the maintainer's checks. Both items were answered before
 the commit.
 
 ### The record said only one file changed
@@ -160,14 +160,14 @@ the commit.
 
 **Not asked** — new claims about the code or other docs.
 
-### The first record still left two boxes to Erez
+### The first record still left two boxes to the maintainer
 
-**Found** — The first `## What was done` keeps "Left to Erez" for boxes 4 and 5, which
+**Found** — The first `## What was done` keeps "Left to the maintainer" for boxes 4 and 5, which
 are now ticked, so a reader from the top sees two states.
 
 **Done when**
 
-- [x] a reader of the file → sees from the second section that it answers the first's "Left to Erez"
+- [x] a reader of the file → sees from the second section that it answers the first's "Left to the maintainer"
 - [x] the first section's checks → left as written
 
 **Not asked** — rewriting or deleting the first section.
