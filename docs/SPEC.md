@@ -130,6 +130,50 @@ else is added until a second chamber needs it:
 The names and shapes of these are settled by `tasks/03-serve-and-dispatch.md` and
 `tasks/04-the-runtime-api.md`.
 
+**Listening** (task 03). A chamber's default export has a `fetch` taking a Fetch API
+`Request` and returning a `Response`, or a promise of one; Atrium owns the server and
+calls it. Anything else on the default export is the chamber's own.
+
+```ts
+// chamber.ts
+export default {
+  fetch: async (request: Request): Promise<Response> => new Response('hello'),
+};
+```
+
+The chamber sees the request as the browser sent it: its full URL, with the scheme the
+browser used, method, headers and body. Its `Set-Cookie` headers reach the browser one
+by one. A request's body is taken from the connection only as the chamber reads it.
+Whatever of it the chamber has not read when its answer is sent is thrown away, as Node
+does, and the connection stays usable; a read after that rejects with an error saying
+so. A client that goes away mid-body makes the chamber's read reject. If `fetch` throws, or returns something that is not a `Response`, Atrium logs it
+under the chamber's name and answers 500; other requests are unaffected.
+
+**Hostnames.** A chamber answers on `<package name>.<domain>` (for a scoped package,
+the part after the `/`). The host can give any chamber a full hostname of its own:
+
+```json
+"atrium": { "hostnames": { "boxing-clever": "boxingclever.com" } }
+```
+
+in the host's `package.json`. A hostname for a dependency that is not a chamber, or two
+chambers on one hostname, stops the start. A request for any other hostname, the bare
+domain included, is answered 404 and reaches no chamber (Domo takes the bare domain in
+task 08).
+
+**Atrium's own settings,** from the environment, under Deno Atrium's names:
+
+| Variable | Default | What it is |
+| --- | --- | --- |
+| `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
+| `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
+| `ATRIUM_PORT` | 443 with a certificate, 80 without | the one port Atrium listens on; `0` picks a free one |
+
+Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
+whether the chamber sees `https`; only `https` counts. Over Atrium's own TLS the chamber
+always sees `https`. The `Host` header names the chamber; `X-Forwarded-Host` is not read,
+so the proxy has to pass `Host` through.
+
 **`atrium dev`.** A chamber runs under Atrium everywhere, including on the machine it is
 developed on: `atrium dev` in a chamber's directory runs a one-chamber Atrium with a
 stand-in identity instead of a login (`tasks/05-atrium-dev.md`). There is no mode in
@@ -141,8 +185,8 @@ which a chamber runs without Atrium.
 node:http / node:https → Request → login and session → dispatch by hostname → chamber handler → Response
 ```
 
-Each chamber answers on its own hostname, as in Deno Atrium (a working default, not yet
-ruled on; see the last decision of task 00). The browser isolates
+Each chamber answers on its own hostname, as in Deno Atrium; Erez kept that when he
+chose how hostnames are given (task 03). The browser isolates
 storage, cookies and service workers per origin, so a hostname per chamber keeps
 chambers out of each other's browser state.
 
@@ -151,8 +195,11 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor and mounts the chambers; serving them is task 03 |
-| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`) |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts the chambers and serves them until stopped |
+| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch` |
+| `src/hostnames.ts` | gives each chamber its hostname from the domain and the host's `atrium.hostnames` |
+| `src/http.ts` | the conversions between `node:http` and the Fetch API's `Request` and `Response` |
+| `src/serve.ts` | Atrium's settings from the environment, the one server, and dispatch by hostname |
 | `src/node-version.ts` | the Node floor, read from `engines` in `package.json`, and the check of a version against it |
 | `src/test-host.ts` | for tests only: writes a host with fixture chambers in a temporary folder and runs `pnpm install` in it |
 | `tsconfig.json` | settings of the type check only; Node never reads it |

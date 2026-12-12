@@ -38,6 +38,8 @@ const writeJson = (path: string, value: unknown): Promise<void> =>
 export const makeHost = async (
   chambers: FixtureChamber[],
   otherDependencies: Record<string, string> = {},
+  // The host's own `atrium` field, such as { hostnames: { ... } }.
+  hostAtrium?: unknown,
 ): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), 'atrium-host-'));
   made.push(root);
@@ -64,6 +66,7 @@ export const makeHost = async (
     private: true,
     type: 'module',
     dependencies,
+    atrium: hostAtrium,
   });
   await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - atrium\n  - chambers/*\n');
   const install = spawnSync(pnpm, ['install', '--prefer-offline'], { cwd: root, encoding: 'utf8' });

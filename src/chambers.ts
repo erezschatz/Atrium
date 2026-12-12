@@ -6,17 +6,28 @@ import { pathToFileURL } from 'node:url';
 // dependencies, the way a program lists libraries. A dependency is a chamber
 // when its own package.json has an `atrium` field holding an object.
 
+// What a chamber's default export must have: a handler from the Fetch API, so a
+// chamber is written against Request and Response, not against node:http.
+export type ChamberFetch = (request: Request) => Response | Promise<Response>;
+
 export type MountedChamber = {
   name: string;
   // The chamber's own directory, after the workspace link is followed.
   dir: string;
   // The file the chamber's package exports.
   entry: string;
-  // Its default export. Task 03 gives this a shape; here it is only loaded.
+  // Its default export, whole; `fetch` is the part Atrium calls.
   module: unknown;
+  fetch: ChamberFetch;
 };
 
-type PackageJson = {
+const fetchOf = (module: unknown): ChamberFetch | undefined => {
+  if (typeof module !== 'object' || module === null) return undefined;
+  const handler = (module as { fetch?: unknown }).fetch;
+  return typeof handler === 'function' ? (handler.bind(module) as ChamberFetch) : undefined;
+};
+
+export type PackageJson = {
   name?: string;
   dependencies?: Record<string, string>;
   exports?: unknown;
@@ -47,7 +58,7 @@ const entryOf = (exportsField: unknown): string | undefined => {
   return entryOf(field['.'] ?? field.import ?? field.node ?? field.default);
 };
 
-const readHost = async (hostRoot: string): Promise<PackageJson> => {
+export const readHost = async (hostRoot: string): Promise<PackageJson> => {
   try {
     return await readPackageJson(join(hostRoot, 'package.json'));
   } catch (error) {
@@ -94,7 +105,11 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
     } catch (error) {
       throw new Error(`chamber ${name} (${dir}) could not be loaded`, { cause: error });
     }
-    mounted.push({ name, dir, entry, module: loaded.default });
+    const fetch = fetchOf(loaded.default);
+    if (fetch === undefined) {
+      throw new Error(`chamber ${name} (${dir}) has no fetch: its default export must be { fetch(request) }`);
+    }
+    mounted.push({ name, dir, entry, module: loaded.default, fetch });
   }
   return mounted;
 };

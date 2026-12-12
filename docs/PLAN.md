@@ -10,7 +10,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [00-skeleton-and-documentation](../tasks/00-skeleton-and-documentation.md) — Skeleton and documentation · done
 - [01-toolchain-green](../tasks/01-toolchain-green.md) — Toolchain green · done
 - [02-a-chamber-is-a-package](../tasks/02-a-chamber-is-a-package.md) — A chamber is a package · done
-- [03-serve-and-dispatch](../tasks/03-serve-and-dispatch.md) — Serve and dispatch
+- [03-serve-and-dispatch](../tasks/03-serve-and-dispatch.md) — Serve and dispatch · recorded, 1 box open
 - [04-the-runtime-api](../tasks/04-the-runtime-api.md) — The runtime API
 - [05-atrium-dev](../tasks/05-atrium-dev.md) — `atrium dev`
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber

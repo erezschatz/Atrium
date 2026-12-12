@@ -16,6 +16,7 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 | Node | 26 or newer | `engines` in `package.json`. 26 is the active LTS line and the only one the tests have run on; why not lower is task 01's decision. |
 | pnpm | not pinned | The design depends on pnpm workspaces (task 02). `pnpm install` brings the dev dependencies (`typescript`, `@types/node`); the Unities scripts run with plain `node`. Task 01 ran pnpm 12.28.0. |
 | TypeScript | 7, from `devDependencies` | Only for `pnpm run typecheck`. Node runs `.ts` files by stripping types, and never uses it. |
+| openssl | any with `-addext` (OpenSSL 1.1.1 or later) | Only for the tests: the HTTPS test makes a throwaway certificate with it. The Mac has OpenSSL 4.1.1 from Homebrew. |
 | git | any | `core.hooksPath` must be `.githooks`; `pnpm install` sets it, or run `git config core.hooksPath .githooks`. |
 
 The skeleton was written and its checks were run with Node 22.23.5 and git 2.43.0, in

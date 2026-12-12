@@ -26,8 +26,10 @@ Machines and versions: [docs/SETUP.md](docs/SETUP.md).
 
 Atrium is started from a *host*: a folder whose `package.json` lists `atrium` and the
 chambers as workspace dependencies, and whose `pnpm-workspace.yaml` points at their
-folders. In it, `pnpm install` and then `pnpm exec atrium`. The layout:
-[docs/SPEC.md](docs/SPEC.md), *What a chamber is*.
+folders. In it, `pnpm install` and then `pnpm exec atrium`, which serves each chamber on
+`<name>.<ATRIUM_DOMAIN>`. The layout: [docs/SPEC.md](docs/SPEC.md), *What a chamber is*;
+the settings (`ATRIUM_DOMAIN`, `ATRIUM_PORT`, `CERT_PATH`, `KEY_PATH`): *What Atrium
+gives a chamber*.
 
 ## Working here
 

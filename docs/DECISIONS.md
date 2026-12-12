@@ -311,3 +311,132 @@ reading covers every form a chamber's `package.json` is likely to use, in a few 
 Found by the review below.
 
 Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D23 · 2026-12-12 · A chamber's default export is `{ fetch }` over the Fetch API
+
+**Decision** — A chamber's default export has `fetch(request: Request)` returning a
+`Response` or a promise of one. Atrium converts between `node:http` and these types;
+a chamber never sees Node's request objects. Atrium calls `fetch` with the default
+export as `this`.
+**Rejected** — A `node:http` request listener, `(req, res)`.
+**Why** — Erez chose `{ fetch }` over the Fetch API on 2026-12-12, from the two Claude
+put to him. Every existing chamber is written this way on Deno (Dentro's `mod.ts`
+already exports exactly this handler), Node 26 has the types built in, and they do not
+tie a chamber to Node. Calling `fetch` with the default export as `this` is Claude's
+addition, so that a chamber written as an object with methods works as it reads.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D24 · 2026-12-12 · The host gives hostnames; `<name>.<domain>` by default
+
+**Decision** — A chamber answers on `<package name>.<ATRIUM_DOMAIN>`, the part after the
+`/` for a scoped package. The host's `package.json` can map any chamber to a full
+hostname under `atrium.hostnames`. A hostname for a non-chamber and two chambers on one
+hostname stop the start.
+**Rejected** — The chamber naming its own hostname in its `atrium` field.
+**Why** — Erez chose it on 2026-12-12, from the two Claude put to him. A hostname is a
+fact of the deployment: the same chamber can answer on different names in different
+hosts, and Deno Atrium's `<name>.<ATRIUM_DOMAIN>` with a full-domain override carries
+over. The scoped-name rule and the two refusals are Claude's, so that a typo in the map
+or a clash is said at start instead of showing as a 404.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D25 · 2026-12-12 · Atrium's settings from the environment, under Deno Atrium's names
+
+**Decision** — `ATRIUM_DOMAIN` (default `localhost`), `ATRIUM_PORT` (default 443 with a
+certificate, 80 without), `CERT_PATH` and `KEY_PATH` (both or neither) are read from
+the environment by the command.
+**Rejected** — A settings file in the host. Deno Atrium's defaults of `atrium.local`
+and port 443 always.
+**Why** — `docs/DENO-ATRIUM.md` marks config as ported for Atrium itself; the same names
+let the server's setup carry over in phase 2. `localhost` because every `*.localhost`
+name resolves to the machine itself with no `/etc/hosts` entry (checked on the Mac), so a
+local run needs no setup; `atrium.local` needed one per chamber. Port 80 for plain HTTP
+because 443 without TLS is no browser's default.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D26 · 2026-12-12 · An unknown hostname is a 404 that reaches no chamber
+
+**Decision** — A request whose `Host` names no chamber, the bare domain included, is
+answered 404 with a one-line text body, before any chamber is called.
+**Rejected** — 421 Misdirected Request; closing the connection; sending it to a default
+chamber.
+**Why** — As Deno Atrium did, which is what a browser and a proxy already handle. The
+bare domain is Domo's in task 08.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D27 · 2026-12-12 · `X-Forwarded-Proto` is trusted on plain HTTP only
+
+**Decision** — On plain HTTP, the first value of `X-Forwarded-Proto` decides whether the
+chamber's `Request` URL is `https`; only `https` counts. Over Atrium's own TLS it is
+ignored. `X-Forwarded-Host` is not read.
+**Rejected** — Trusting the header only from listed proxy addresses. Reading
+`X-Forwarded-Host`.
+**Why** — Plain HTTP is the behind-a-proxy mode, as in Deno Atrium, which trusted the
+header the same way. It changes only the URL the chamber sees, not where the request
+goes. A list of proxies is setup phase 1 does not need. The proxies Erez runs pass
+`Host` through.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D28 · 2026-12-12 · A failing chamber gets a 500, not a crash
+
+**Decision** — If a chamber's `fetch` throws or returns something that is not a
+`Response`, Atrium logs it with the chamber's name, method, hostname and path, and
+answers 500. If a response breaks off after it has started, the connection is closed.
+**Rejected** — Letting the error reach the process.
+**Why** — All chambers share one process; one chamber's bug must not take the others
+down.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D29 · 2026-12-12 · The `node:http` to Fetch conversion is Atrium's own code
+
+**Decision** — `src/http.ts` converts `IncomingMessage` to `Request` (headers, streamed
+body) and `Response` to `ServerResponse` (status, headers, `Set-Cookie` one by one,
+streamed body, no body for `HEAD`).
+**Rejected** — An adapter package such as `@hono/node-server` or `srvx`.
+**Why** — `node:` built-ins first, and no HTTP framework in the core. The conversion is
+small, and owning it keeps the one place where chambers meet Node readable.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D30 · 2026-12-12 · A request body is read as the chamber reads it, and the rest thrown away after the answer
+
+**Decision** — `toRequest` gives the `Request` a body stream that takes each piece from
+Node with `read()` only when the chamber asks, with no read ahead. When the answer has
+been sent, whatever the chamber has not read is thrown away (the request is resumed with
+no one listening) and the connection is kept. A read still waiting at that moment, and
+any read after it, rejects with "the request body was thrown away: the chamber answered
+before reading it"; a chamber never sees a cut-off body end as if it were whole. The
+chamber cancelling its body only stops its reading. A client that goes away mid-body
+makes the chamber's read reject.
+**Rejected** — Handing the chamber `Readable.toWeb(incoming)` at once, as first built.
+A lazy `Readable.toWeb`, with `Connection: close` after a body read part-way, as built
+in answer to the first review. Closing the connection after any answer whose request
+body had not fully arrived.
+**Why** — Each was found wanting by the two reviews below. Taking the body up front
+stops Node from throwing away an unread one, and a body over about 64 KB then blocked
+the next request on the connection. Closing the connection while the client is still
+sending makes the client's side reset, and the answer it was sent is lost, so a chamber
+that read part of a body, or cancelled it, got no answer to the browser at all. A web
+stream from `Readable.toWeb` can be let go of only by destroying the request, which
+takes the socket with it. Reading with `read()` keeps Atrium free to stop, and throwing
+the rest away after the answer is what Node itself does with a body nobody reads, so a
+chamber sees one rule whether it read none, part or all of a body.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)
+
+## D31 · 2026-12-12 · The HTTPS test makes its certificate with `openssl` at test time
+
+**Decision** — `src/serve.test.ts` runs `openssl req -x509` into a temporary folder for
+a certificate naming `*.test.local`, and trusts it as the client's CA.
+**Rejected** — A test key and certificate committed to the repository.
+**Why** — `.gitignore` refuses `*.pem`, and no private key belongs in the history,
+throwaway or not. `openssl` is on the Mac and on any server; it is written in
+`docs/SETUP.md` as a tool the tests need.
+
+Source: [tasks/03-serve-and-dispatch.md](../tasks/03-serve-and-dispatch.md)

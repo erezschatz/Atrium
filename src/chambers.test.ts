@@ -11,14 +11,14 @@ const atriumRoot = join(import.meta.dirname, '..');
 // Each fixture chamber exports the `ms` function it was given, so the tests can
 // tell whether two chambers share one copy of a package.
 const chamberUsingMs = (name: string): string => `import ms from 'ms';
-type Answer = { name: string; oneHour: number; ms: typeof ms };
-const answer: Answer = { name: '${name}', oneHour: ms('1h'), ms };
+type Answer = { name: string; oneHour: number; ms: typeof ms; fetch: () => Response };
+const answer: Answer = { name: '${name}', oneHour: ms('1h'), ms, fetch: () => new Response('${name}') };
 export default answer;
 `;
 
 type Answer = { name: string; oneHour: number; ms: unknown };
 
-const plain = 'export default { loaded: true };\n';
+const plain = 'export default { loaded: true, fetch: () => new Response() };\n';
 
 after(removeHosts);
 
@@ -100,7 +100,7 @@ test('a chamber is mounted whichever form its exports take for an import', async
   assert.deepEqual(chambers.map((chamber) => chamber.name).sort(), [
     'as-default', 'as-dot', 'as-dot-import', 'as-import', 'as-string',
   ]);
-  for (const chamber of chambers) assert.deepEqual(chamber.module, { loaded: true });
+  for (const chamber of chambers) assert.equal((chamber.module as { loaded: boolean }).loaded, true);
 });
 
 test('only an object in the atrium field marks a chamber', async () => {
@@ -123,6 +123,36 @@ test('a chamber that fails to load is named in the error, with its cause', async
     assert.equal((error.cause as Error).message, 'boom');
     return true;
   });
+});
+
+test('a chamber is given its fetch, bound to its default export', async () => {
+  const host = await makeHost([{
+    name: 'bound',
+    dependencies: {},
+    source: `export default {
+  greeting: 'hello from bound',
+  fetch(request: Request): Response { return new Response(this.greeting + ' ' + new URL(request.url).pathname); },
+};
+`,
+  }]);
+  const [chamber] = await mountChambers(host);
+  const response = await chamber.fetch(new Request('http://bound.test/path'));
+  assert.equal(await response.text(), 'hello from bound /path');
+});
+
+test('a chamber whose default export has no fetch is named in the error', async () => {
+  const sources = {
+    'no-fetch': 'export default { loaded: true };\n',
+    'no-default': 'export const fetch = () => new Response();\n',
+    'fetch-not-function': "export default { fetch: 'yes' };\n",
+  };
+  for (const [name, source] of Object.entries(sources)) {
+    const host = await makeHost([{ name, dependencies: {}, source }]);
+    await assert.rejects(
+      mountChambers(host),
+      new RegExp(`^Error: chamber ${name} \\(.+\\) has no fetch: its default export must be \\{ fetch\\(request\\) \\}$`),
+    );
+  }
 });
 
 test('a chamber with no exports is named in the error', async () => {
