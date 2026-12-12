@@ -1,14 +1,16 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { Atrium, RequestContext } from './api.ts';
 
 // A host is the folder whose package.json lists Atrium and the chambers as
 // dependencies, the way a program lists libraries. A dependency is a chamber
 // when its own package.json has an `atrium` field holding an object.
 
 // What a chamber's default export must have: a handler from the Fetch API, so a
-// chamber is written against Request and Response, not against node:http.
-export type ChamberFetch = (request: Request) => Response | Promise<Response>;
+// chamber is written against Request and Response, not against node:http. Its
+// full shape, start and stop included, is `Chamber` in api.ts.
+export type ChamberFetch = (request: Request, context: RequestContext) => Response | Promise<Response>;
 
 export type MountedChamber = {
   name: string;
@@ -19,12 +21,16 @@ export type MountedChamber = {
   // Its default export, whole; `fetch` is the part Atrium calls.
   module: unknown;
   fetch: ChamberFetch;
+  start?: (atrium: Atrium) => unknown;
+  stop?: () => unknown;
 };
 
-const fetchOf = (module: unknown): ChamberFetch | undefined => {
+// A method of the default export, called with the export as `this`, as a method
+// call on it would be.
+const methodOf = (module: unknown, key: string): ((...args: never[]) => unknown) | undefined => {
   if (typeof module !== 'object' || module === null) return undefined;
-  const handler = (module as { fetch?: unknown }).fetch;
-  return typeof handler === 'function' ? (handler.bind(module) as ChamberFetch) : undefined;
+  const method = (module as Record<string, unknown>)[key];
+  return typeof method === 'function' ? method.bind(module) : undefined;
 };
 
 export type PackageJson = {
@@ -105,11 +111,25 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
     } catch (error) {
       throw new Error(`chamber ${name} (${dir}) could not be loaded`, { cause: error });
     }
-    const fetch = fetchOf(loaded.default);
+    const fetch = methodOf(loaded.default, 'fetch') as ChamberFetch | undefined;
     if (fetch === undefined) {
       throw new Error(`chamber ${name} (${dir}) has no fetch: its default export must be { fetch(request) }`);
     }
-    mounted.push({ name, dir, entry, module: loaded.default, fetch });
+    for (const hook of ['start', 'stop']) {
+      const value = (loaded.default as Record<string, unknown>)[hook];
+      if (value !== undefined && typeof value !== 'function') {
+        throw new Error(`chamber ${name} (${dir}) has a ${hook} that is not a function`);
+      }
+    }
+    mounted.push({
+      name,
+      dir,
+      entry,
+      module: loaded.default,
+      fetch,
+      start: methodOf(loaded.default, 'start') as MountedChamber['start'],
+      stop: methodOf(loaded.default, 'stop') as MountedChamber['stop'],
+    });
   }
   return mounted;
 };

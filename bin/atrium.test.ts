@@ -1,8 +1,9 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { request } from 'node:http';
-import { realpath, rm } from 'node:fs/promises';
+import { readFile, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeHost, removeHosts } from '../src/test-host.ts';
 
@@ -96,3 +97,83 @@ test('a port already in use stops the command with a line saying so', async () =
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`^atrium: listen EADDRINUSE: address already in use :::${port}\\n`));
 });
+
+test('stopped with a signal, the command runs each chamber\'s stop and exits 0', async () => {
+  const stopping = `import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+let dir = '';
+export default {
+  start(atrium: { dataDir: string }) { dir = atrium.dataDir; },
+  async stop() { await writeFile(join(dir, 'stopped'), 'yes'); },
+  fetch: () => new Response('ok'),
+};
+`;
+  const host = await makeHost([
+    { name: 'chamber-a', dependencies: {}, source: stopping },
+    { name: 'chamber-b', dependencies: {}, source: stopping },
+  ]);
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    const { child } = await startIn(host);
+    const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+    child.kill(signal);
+    assert.equal(await exited, 0, signal);
+    for (const name of ['chamber-a', 'chamber-b']) {
+      const marker = join(host, 'data', name, 'stopped');
+      assert.equal(await readFile(marker, 'utf8'), 'yes', `${signal} ${name}`);
+      await rm(marker);
+    }
+  }
+});
+
+// Waits until a chamber has written a file, so a signal is sent at a known moment.
+const written = async (path: string): Promise<void> => {
+  while (!existsSync(path)) await new Promise((resolve) => setTimeout(resolve, 20));
+};
+
+// Writes a file when its start begins, one when its stop begins and one when its
+// stop has finished; start takes `startMs`, and stop `stopMs` before its last file.
+const slowChamber = (startMs: number, stopMs: number): string => `import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+let dir = '';
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export default {
+  async start(atrium: { dataDir: string }) {
+    dir = atrium.dataDir;
+    await writeFile(join(dir, 'starting'), 'yes');
+    await wait(${startMs});
+  },
+  async stop() {
+    await writeFile(join(dir, 'stopping'), 'yes');
+    await wait(${stopMs});
+    await writeFile(join(dir, 'stopped'), 'yes');
+  },
+  fetch: () => new Response('ok'),
+};
+`;
+
+test('a signal while the chambers start is kept: once started, each is stopped and the command exits 0', async () => {
+  const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: slowChamber(500, 0) }]);
+  const child = spawn(commandIn(host), [], { cwd: host, env });
+  started.push(child);
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+  await written(join(host, 'data', 'chamber-a', 'starting'));
+  child.kill('SIGTERM');
+  assert.equal(await exited, 0);
+  assert.equal(await readFile(join(host, 'data', 'chamber-a', 'stopped'), 'utf8'), 'yes');
+});
+
+test('a second signal while the chambers stop ends the command at once, saying so', async () => {
+  const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: slowChamber(0, 5000) }]);
+  const { child } = await startIn(host);
+  let stderr = '';
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk: string) => { stderr += chunk; });
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+  child.kill('SIGTERM');
+  await written(join(host, 'data', 'chamber-a', 'stopping'));
+  child.kill('SIGINT');
+  assert.equal(await exited, 1);
+  assert.equal(stderr, 'atrium: stopped before every chamber had stopped\n');
+  assert.equal(existsSync(join(host, 'data', 'chamber-a', 'stopped')), false);
+});
+

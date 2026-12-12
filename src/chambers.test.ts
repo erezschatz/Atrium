@@ -136,7 +136,7 @@ test('a chamber is given its fetch, bound to its default export', async () => {
 `,
   }]);
   const [chamber] = await mountChambers(host);
-  const response = await chamber.fetch(new Request('http://bound.test/path'));
+  const response = await chamber.fetch(new Request('http://bound.test/path'), { user: { name: 'local' } });
   assert.equal(await response.text(), 'hello from bound /path');
 });
 

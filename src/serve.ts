@@ -2,9 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { join, resolve } from 'node:path';
 import { mountChambers, readHost, type MountedChamber } from './chambers.ts';
 import { assignHostnames, hostnamesOf } from './hostnames.ts';
 import { sendResponse, toRequest } from './http.ts';
+import { servicesFor, standInUser, startChambers, stopChambers } from './runtime.ts';
 
 // Atrium owns the one server. It listens once, over HTTPS when it is given a
 // certificate, or over plain HTTP behind a proxy, and hands each request to the
@@ -14,6 +16,10 @@ export type ServeOptions = {
   domain: string;
   port: number;
   tls?: { cert: string; key: string };
+  // Where each chamber's data folder is made; default <host>/data.
+  dataRoot?: string;
+  // Where chambers' settings are read from; default none.
+  env?: NodeJS.ProcessEnv;
 };
 
 // Atrium's own settings come from the environment, under the names Deno Atrium
@@ -32,7 +38,8 @@ export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOpt
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`ATRIUM_PORT is not a port: ${env.ATRIUM_PORT}`);
   }
-  return { domain, port, tls };
+  const dataRoot = env.ATRIUM_DATA === undefined || env.ATRIUM_DATA === '' ? undefined : resolve(env.ATRIUM_DATA);
+  return { domain, port, tls, dataRoot, env };
 };
 
 const notFound = (hostname: string): Response =>
@@ -60,16 +67,30 @@ const schemeOf = (incoming: IncomingMessage, overTls: boolean): 'http' | 'https'
 const hostnameOf = (incoming: IncomingMessage): string =>
   (incoming.headers.host ?? '').replace(/:\d+$/, '').replace(/\.$/, '').toLowerCase();
 
-const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean) =>
+const shuttingDown = (): Response =>
+  new Response('Atrium is shutting down\n', {
+    status: 503,
+    headers: { 'content-type': 'text/plain; charset=utf-8', connection: 'close' },
+  });
+
+// What closing needs to know: whether it has begun, and the requests not yet
+// answered, which a chamber's stop must wait for.
+type Traffic = { closing: boolean; pending: Set<Promise<void>> };
+
+const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traffic: Traffic) =>
   async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
     const hostname = hostnameOf(incoming);
     const chamber = routes.get(hostname);
     let response: Response;
-    if (chamber === undefined) {
+    if (traffic.closing) {
+      // A request on a connection that was already open when closing began.
+      response = shuttingDown();
+    } else if (chamber === undefined) {
       response = notFound(hostname);
     } else {
       try {
-        response = await chamber.fetch(toRequest(incoming, outgoing, schemeOf(incoming, overTls)));
+        const request = toRequest(incoming, outgoing, schemeOf(incoming, overTls));
+        response = await chamber.fetch(request, { user: standInUser });
         if (!(response instanceof Response)) {
           throw new Error(`fetch returned ${typeof response}, not a Response`);
         }
@@ -98,28 +119,57 @@ export type RunningAtrium = {
 export const startAtrium = async (hostRoot: string, options: ServeOptions): Promise<RunningAtrium> => {
   const mounted = await mountChambers(hostRoot);
   const routes = assignHostnames(mounted, options.domain, hostnamesOf(await readHost(hostRoot)));
-  const handler = handlerFor(routes, options.tls !== undefined);
+  const services = await servicesFor(mounted, options.env ?? {}, options.dataRoot ?? join(hostRoot, 'data'));
+  // Every chamber has started before the first request can arrive.
+  await startChambers(mounted, services);
+  const traffic: Traffic = { closing: false, pending: new Set() };
+  const handler = handlerFor(routes, options.tls !== undefined, traffic);
   const listener = (incoming: IncomingMessage, outgoing: ServerResponse): void => {
-    void handler(incoming, outgoing);
+    // The handler answers every failure itself, so it never rejects.
+    const answered = handler(incoming, outgoing);
+    traffic.pending.add(answered);
+    void answered.finally(() => traffic.pending.delete(answered));
   };
   const server = options.tls
     ? createHttpsServer({ cert: options.tls.cert, key: options.tls.key }, listener)
     : createHttpServer(listener);
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port, () => {
-      server.off('error', reject);
-      resolve();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(options.port, () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  });
+  } catch (error) {
+    await stopChambers(mounted);
+    throw error;
+  }
+  let closing: Promise<void> | undefined;
   return {
     chambers: [...routes].map(([hostname, chamber]) => ({ name: chamber.name, dir: chamber.dir, hostname })),
     scheme: options.tls ? 'https' : 'http',
     port: (server.address() as AddressInfo).port,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
-        server.closeAllConnections();
-      }),
+    // No new request reaches a chamber once closing begins, and a chamber's stop
+    // comes after every request already given to a chamber has been answered,
+    // its body sent. A response that never ends holds the close; the command's
+    // second signal is the way out of that.
+    close: () => {
+      closing ??= (async () => {
+        traffic.closing = true;
+        const closed = new Promise<void>((resolve, reject) => {
+          server.close((error) => (error ? reject(error) : resolve()));
+        });
+        server.closeIdleConnections();
+        try {
+          await Promise.all(traffic.pending);
+          server.closeAllConnections();
+          await closed;
+        } finally {
+          await stopChambers(mounted);
+        }
+      })();
+      return closing;
+    },
   };
 };

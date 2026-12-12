@@ -68,7 +68,8 @@ export const makeHost = async (
     dependencies,
     atrium: hostAtrium,
   });
-  await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - atrium\n  - chambers/*\n');
+  // A scoped chamber, @scope/name, is written to chambers/@scope/name.
+  await writeFile(join(root, 'pnpm-workspace.yaml'), "packages:\n  - atrium\n  - chambers/*\n  - 'chambers/@*/*'\n");
   const install = spawnSync(pnpm, ['install', '--prefer-offline'], { cwd: root, encoding: 'utf8' });
   if (install.status !== 0) {
     throw new Error(`pnpm install failed in ${root}:\n${install.stdout}${install.stderr}${install.error ?? ''}`);

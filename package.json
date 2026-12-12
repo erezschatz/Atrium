@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "A runtime that imports applications the way a program imports libraries.",
+  "exports": {
+    ".": "./src/api.ts"
+  },
   "bin": {
     "atrium": "./bin/atrium.ts"
   },

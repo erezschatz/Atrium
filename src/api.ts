@@ -1,0 +1,39 @@
+// The runtime API: what a chamber imports from 'atrium'. It is types only; Atrium
+// hands each chamber its own services rather than offering functions to call,
+// so a chamber can only ever reach its own settings and its own folder.
+//
+//   import type { Chamber } from 'atrium';
+//   export default { start(atrium) { ... }, fetch(request, { user }) { ... } } satisfies Chamber;
+
+// Who made a request. Until the login of task 07, every request is made by the
+// stand-in, whose name is "local".
+export type User = {
+  name: string;
+};
+
+// The second argument of `fetch`.
+export type RequestContext = {
+  user: User;
+};
+
+// What `start` is given: this chamber's services, and nobody else's.
+export type Atrium = {
+  // The chamber's package name.
+  name: string;
+  // The environment variables named after the chamber, without that prefix:
+  // DENTRO_CONFIG is config.CONFIG for the chamber dentro.
+  config: Readonly<Record<string, string>>;
+  // The chamber's own folder for its data; it exists before `start` is called.
+  dataDir: string;
+};
+
+// The shape of a chamber's default export.
+export type Chamber = {
+  // Called once, before the first request; Atrium does not listen until every
+  // chamber's start has finished.
+  start?(atrium: Atrium): void | Promise<void>;
+  // Called once, when Atrium shuts down: after the server has stopped taking
+  // requests and every request already given to a chamber has been answered.
+  stop?(): void | Promise<void>;
+  fetch(request: Request, context: RequestContext): Response | Promise<Response>;
+};

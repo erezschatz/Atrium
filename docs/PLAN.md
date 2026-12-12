@@ -11,7 +11,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [01-toolchain-green](../tasks/01-toolchain-green.md) — Toolchain green · done
 - [02-a-chamber-is-a-package](../tasks/02-a-chamber-is-a-package.md) — A chamber is a package · done
 - [03-serve-and-dispatch](../tasks/03-serve-and-dispatch.md) — Serve and dispatch · done
-- [04-the-runtime-api](../tasks/04-the-runtime-api.md) — The runtime API
+- [04-the-runtime-api](../tasks/04-the-runtime-api.md) — The runtime API · done
 - [05-atrium-dev](../tasks/05-atrium-dev.md) — `atrium dev`
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber
 - [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions

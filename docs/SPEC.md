@@ -127,7 +127,7 @@ else is added until a second chamber needs it:
 | Lifecycle | installing its own signal handlers (`start` / `stop` hooks instead) |
 | Identity and data | wrapping its own auth; choosing its own data paths |
 
-The names and shapes of these are settled by `tasks/03-serve-and-dispatch.md` and
+Listening is settled by `tasks/03-serve-and-dispatch.md`, the other three by
 `tasks/04-the-runtime-api.md`.
 
 **Listening** (task 03). A chamber's default export has a `fetch` taking a Fetch API
@@ -161,6 +161,50 @@ chambers on one hostname, stops the start. A request for any other hostname, the
 domain included, is answered 404 and reaches no chamber (Domo takes the bare domain in
 task 08).
 
+**The runtime API** (task 04). Atrium hands each chamber its own services; a chamber
+imports nothing from Atrium but types, `import type { Chamber } from 'atrium'`, from
+`src/api.ts`, and lists `atrium` among its development dependencies for them. This
+chamber uses all of it:
+
+```ts
+// chamber.ts
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Chamber } from 'atrium';
+
+let file = '';
+let note = '';
+
+export default {
+  async start(atrium) {
+    file = join(atrium.dataDir, 'note.txt');
+    note = await readFile(file, 'utf8').catch(() => atrium.config.GREETING ?? 'hello');
+  },
+  async stop() {
+    await writeFile(file, note);
+  },
+  async fetch(request, { user }) {
+    if (request.method === 'POST') note = await request.text();
+    return new Response(`${note}, ${user.name}\n`);
+  },
+} satisfies Chamber;
+```
+
+| Name | What it is |
+| --- | --- |
+| `Chamber` | the default export's shape: `start` and `stop`, both optional, and `fetch` |
+| `start(atrium)` | called once per chamber, in the host's order, before Atrium listens. One that throws stops the start with `chamber <name> failed to start`, and the chambers already started are stopped |
+| `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs |
+| `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only |
+| `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
+| `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
+| `fetch(request, { user })` | the request and who made it, a `User` |
+| `User` | `{ name }`. Until the login of task 07, every request's user is the stand-in, named `local` |
+
+A chamber's module is imported once per process: state it keeps at module level lasts
+across a `close` and a new start in the same process, as in the tests. The command
+starts once per process.
+
 **Atrium's own settings,** from the environment, under Deno Atrium's names:
 
 | Variable | Default | What it is |
@@ -168,6 +212,7 @@ task 08).
 | `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
 | `ATRIUM_PORT` | 443 with a certificate, 80 without | the one port Atrium listens on; `0` picks a free one |
+| `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
 whether the chamber sees `https`; only `https` counts. Over Atrium's own TLS the chamber
@@ -195,8 +240,10 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts the chambers and serves them until stopped |
-| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch` |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them |
+| `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
+| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
+| `src/runtime.ts` | each chamber's services: its `config`, its data folder, starting and stopping, and the stand-in user |
 | `src/hostnames.ts` | gives each chamber its hostname from the domain and the host's `atrium.hostnames` |
 | `src/http.ts` | the conversions between `node:http` and the Fetch API's `Request` and `Response` |
 | `src/serve.ts` | Atrium's settings from the environment, the one server, and dispatch by hostname |
