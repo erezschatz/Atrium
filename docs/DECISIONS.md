@@ -568,3 +568,137 @@ which would put a real person's name into chambers' pages and the tests' output.
 the answer is found, not its shape; a fixed name is the least to replace.
 
 Source: [tasks/04-the-runtime-api.md](../tasks/04-the-runtime-api.md)
+
+## D39 · 2026-12-12 · A chamber is developed in a host; `atrium dev` is typed there
+
+**Decision** — As D7 in everything but where a chamber is run while it is written. A
+chamber is handed Atrium's services as well as being called by it, has no server code of
+its own, and runs under Atrium on every machine; there is no mode in which it runs
+without Atrium. What changes: a chamber is always a member of a host, on the machine it
+is written on as on the server. `atrium dev` is typed in the host's folder, not the
+chamber's: it is the host's own start, with a stand-in identity and a restart when a
+file changes, and it mounts every chamber the host lists. A chamber has no install and
+no lockfile of its own; its dependencies, its tests and its type check use the host's
+install.
+**Rejected** — `atrium dev` in the chamber's own folder, mounting it from there (D7 as
+written): a second way of mounting, the `atrium` command on the machine's `PATH`, the
+types written into the chamber as a file, and dependency versions that can differ
+between the chamber's lockfile and the host's. `atrium dev` writing a hidden host around
+the chamber and installing it at every start. Atrium published as a package, to a
+registry or by a git tag, so that a chamber could depend on it alone. Carried from D7:
+Deno Atrium's contract, where a chamber was a `fetch` handler and Atrium only called it;
+a runtime API that stays optional so that a chamber can also run alone.
+**Why** — The maintainer chose it on 2026-12-12, from the three ways Claude put: "that's
+what the original 'vision' was all about, not running 'atrium dev' from the 'chamber'".
+On a chamber that cannot be run alone: "that's like 'you can't run express on its own'";
+a wrapper can be written if one is ever wanted. "In the chamber's directory" in D7 and
+in this task's first promise was not the maintainer's wording. With one way of mounting,
+the machine a chamber is written on and the server do run the same code, on one
+lockfile, which D7 claimed and a chamber mounted from its own folder would not have
+given. Not yet tried: that a restart on change sees an edit in a chamber's folder
+through the host's link.
+Supersedes: D7
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D40 · 2026-12-12 · A host points at the checkouts the work is done in
+
+**Decision** — On the machine chambers are written on, the host's `pnpm-workspace.yaml`
+names the development checkouts themselves, such as `~/dev/Atrium` and `~/dev/Dentro`.
+The host's install owns their `node_modules`, and stays the only install they have. D17
+and D34 stand as written.
+**Rejected** — The host holding copies of its own (clones or git worktrees beside it),
+which keeps the checkouts' own installs and shows a change only once it is committed and
+pulled. `link:` dependencies in place of a workspace, which gives each chamber its own
+lockfile and its own copy of every shared package, and so gives up the one tree of D6.
+**Why** — Follows from the decision above. A host's install replaces each member's
+`node_modules` (found in task 02), so a checkout serves one install at a time; that is a
+cost only where a checkout also has an install of its own, and now none does. For the
+same reason D34's `atrium` among a chamber's development dependencies holds: as
+`workspace:*` it installs only inside a host (tried alone on 2026-12-12 with pnpm
+10.25.0, the install stops with `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND`), and inside a host
+is the only place a chamber is installed. Open: whether the server's host uses the same
+layout or checkouts of its own (phase 2), and whether the host folder becomes a
+repository, since its lockfile now fixes every chamber's versions.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D41 · 2026-12-12 · `atrium dev` watches folders itself and starts a new process
+
+**Decision** — `atrium dev` runs the plain command as a child process and watches, with
+`fs.watch`, each chamber's own folder, Atrium's `src` and `bin`, and the host's
+`package.json`. A change stops the child with `SIGTERM`, so the chambers' `stop` runs,
+and starts another. Paths under `node_modules` and `.git` are not counted. A start that
+fails is left stopped until the next change.
+**Rejected** — `node --watch`, which watches only the modules a program imported: a
+file a chamber reads at its start, and a chamber that failed to load and so imported
+nothing, would not be watched. `node --watch-path` on the chambers' folders, which
+cannot leave out `.git`, where a mere `git status` writes. Importing the changed chamber
+again inside the running process, which is "updating a chamber while Atrium keeps
+running" and not in scope (D11).
+**Why** — Claude's. The promise is a restart "when I change a file", any file of a
+chamber. A new process is what a start on the server is, so nothing of the old chamber
+survives into the new one. The cost is a chamber that writes into its own folder, which
+would start itself again; `dataDir` is where a chamber writes, and the spec says so.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D42 · 2026-12-12 · `atrium dev` listens on port 8000
+
+**Decision** — Under `atrium dev`, `ATRIUM_PORT` defaults to 8000; set, it is used as it
+is. The plain command keeps 80, or 443 with a certificate.
+**Rejected** — 80, the plain command's default.
+**Why** — The maintainer took 8000 when Claude asked on 2026-12-12. Port 80 is a
+browser's default and right for a server; on the machine chambers are written on, other
+things want it.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D43 · 2026-12-12 · The child runs in its own process group
+
+**Decision** — `atrium dev` starts the child detached, in a process group of its own,
+and passes `SIGINT` and `SIGTERM` on to it; `SIGHUP` (the terminal closed) is passed on
+as `SIGTERM`. `atrium dev` exits with the child's exit code.
+**Rejected** — The child in the same group. A Ctrl-C in a terminal goes to every process
+of the group, so the child would get it once from the terminal and once passed on, and
+it takes a second signal to mean "end at once" (D37): the chambers' `stop` would be cut
+short on every Ctrl-C. Not passing `SIGINT` on, which leaves `kill -INT` of `atrium dev`
+with a child that never stops.
+**Why** — Claude's. The child gets each signal once, so the first Ctrl-C stops the
+chambers and the second ends a stop that hangs, as for the plain command. The cost: if
+`atrium dev` itself is killed with `SIGKILL`, the child is left running and holds the
+port until it is stopped by hand.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D44 · 2026-12-12 · The command refuses an argument it does not know
+
+**Decision** — `atrium` takes no argument or `dev`. Anything else stops it with
+`atrium: unknown arguments: …` and exit 1.
+**Rejected** — Ignoring arguments, as before `dev` existed.
+**Why** — Claude's. With one argument that means something, a mistyped one (`atrium
+dve`) would otherwise start the plain command on port 80 without a word.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D45 · 2026-12-12 · Every workspace member the host depends on is watched, chamber or not
+
+**Decision** — `atrium dev` watches the folder of each of the host's `dependencies` whose
+link in the host's `node_modules` leads outside any `node_modules`, which is what a
+workspace member is; Atrium's own folder is left to its `src` and `bin`. It does not ask
+whether the package is a chamber. The host's `package.json` is watched through the
+host's folder, without its subfolders and for that one name. This replaces "each
+chamber's own folder" in the watcher's decision above; the rest of it stands.
+**Rejected** — Watching the folders `findChambers` gives, as first built: finding out
+that a package is a chamber means reading its `package.json`, so one saved broken, or
+one dependency not installed, left every chamber unwatched. Keeping the folders of the
+last start that worked, which has none when the first start fails. Watching the host's
+`package.json` as a file, which is lost when the file is deleted and written again.
+Watching the host's lockfile or `node_modules` so that an install starts Atrium.
+**Why** — Claude's, in answer to the first item of the review below. A workspace member
+that is not a chamber is the maintainer's own code that a chamber imports, so a change
+to it is a change to what runs. An install is left unwatched because it rewrites
+`node_modules` in many steps, and Atrium started in the middle of one would fail; the
+spec says to save a file or start `atrium dev` again.
+
+Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)

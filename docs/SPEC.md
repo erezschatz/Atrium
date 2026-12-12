@@ -105,8 +105,9 @@ stop the start with a line naming it.
   `~/dev/Atrium` back, `pnpm install --force` in it; a plain `pnpm install` there says
   "Already up to date" and leaves the links pointing into the host (seen 2026-12-12;
   not yet tried for a chamber's checkout). Before starting the host again, run its
-  `pnpm install`. Open: whether the server's host uses
-  checkouts of its own (phase 2).
+  `pnpm install`. On the machine chambers are written on this is intended: the host's
+  install is the only one a checkout has (task 05, *Developing a chamber* below). Open:
+  whether the server's host uses checkouts of its own (phase 2).
 - Atrium's `prepare` script runs in the host's install too; it sets the git hook only
   where the folder has its own `.git`.
 
@@ -211,7 +212,7 @@ starts once per process.
 | --- | --- | --- |
 | `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
-| `ATRIUM_PORT` | 443 with a certificate, 80 without | the one port Atrium listens on; `0` picks a free one |
+| `ATRIUM_PORT` | 443 with a certificate, 80 without; 8000 under `atrium dev` | the one port Atrium listens on; `0` picks a free one |
 | `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
@@ -219,10 +220,34 @@ whether the chamber sees `https`; only `https` counts. Over Atrium's own TLS the
 always sees `https`. The `Host` header names the chamber; `X-Forwarded-Host` is not read,
 so the proxy has to pass `Host` through.
 
-**`atrium dev`.** A chamber runs under Atrium everywhere, including on the machine it is
-developed on: `atrium dev` in a chamber's directory runs a one-chamber Atrium with a
-stand-in identity instead of a login (`tasks/05-atrium-dev.md`). There is no mode in
-which a chamber runs without Atrium.
+**`atrium dev`** (task 05). A chamber runs under Atrium everywhere, including on the
+machine it is written on, and always as a member of a host; there is no mode in which a
+chamber runs without Atrium. In the host's folder, `pnpm exec atrium dev` is the host's
+own start, kept running while the chambers are written:
+
+- it mounts and serves every chamber the host lists, as `atrium` does, on port 8000
+  unless `ATRIUM_PORT` names another, so `http://<name>.localhost:8000/`;
+- it starts Atrium again, as a new process, whenever a file changes in a chamber's
+  folder, in Atrium's `src` or `bin`, or the host's `package.json`; the chambers being
+  replaced are stopped first. A chamber's folder here is the folder of any dependency of
+  the host that is a workspace member, chamber or not, so one whose `package.json` was
+  saved broken is still watched. Changes under `node_modules` and `.git` are not
+  counted. A chamber that writes into its own folder would start itself again, so it
+  writes into its `dataDir`;
+- a chamber that fails to load, or anything else that stops the start, is printed and
+  `atrium dev` waits for the next change. An install changes nothing that is watched:
+  after `pnpm install` for a dependency that was missing, save a watched file or start
+  `atrium dev` again. Typed in a folder with no `package.json`, it says so and ends;
+- Ctrl-C stops the chambers and then Atrium, as for `atrium`; a second one ends a stop
+  that hangs. One that arrives while a change is replacing the chambers lets their stop
+  finish and starts nothing;
+- the user is the stand-in. Until the login of task 07 that is so for `atrium` too.
+
+**Developing a chamber.** On that machine the host's `pnpm-workspace.yaml` names the
+checkouts the work is done in, such as `../dev/Dentro`. A chamber has no install and no
+lockfile of its own: the host's install is the only one its checkout has, and its tests
+and its type check run on it. For the types of the runtime API it lists `atrium` among
+its development dependencies as `workspace:*`, which installs only inside a host.
 
 ## Architecture (intended)
 
@@ -240,7 +265,8 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
+| `src/dev.ts` | `atrium dev`: runs the command as a child process, watches the folders of the host's workspace dependencies, Atrium's source and the host's `package.json`, and starts the child again on a change; passes signals on to it |
 | `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
 | `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
 | `src/runtime.ts` | each chamber's services: its `config`, its data folder, starting and stopping, and the stand-in user |

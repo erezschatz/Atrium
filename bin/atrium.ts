@@ -1,12 +1,31 @@
 #!/usr/bin/env node
+import { runDev } from '../src/dev.ts';
 import { meetsFloor, nodeFloor } from '../src/node-version.ts';
 import { readServeOptions, startAtrium, type RunningAtrium } from '../src/serve.ts';
 
 // Run in a host's folder: mounts every chamber the host declares and serves each
-// on its hostname until stopped.
+// on its hostname until stopped. `atrium dev` does the same and starts again
+// whenever a file changes.
 
 if (!meetsFloor(process.version)) {
   console.error(`Atrium needs Node ${nodeFloor} or newer; this is ${process.version}.`);
+  process.exit(1);
+}
+
+const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === 'dev') {
+  // Never returns: the watchers and the child keep this process alive, and it
+  // exits from its signal handlers.
+  try {
+    await runDev(process.cwd(), process.env);
+  } catch (error) {
+    console.error(`atrium: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+  await new Promise(() => {});
+}
+if (args.length > 0) {
+  console.error(`atrium: unknown arguments: ${args.join(' ')}. Run atrium, or atrium dev, in a host's folder.`);
   process.exit(1);
 }
 

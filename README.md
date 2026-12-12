@@ -32,6 +32,12 @@ the settings (`ATRIUM_DOMAIN`, `ATRIUM_PORT`, `CERT_PATH`, `KEY_PATH`, `ATRIUM_D
 and the API a chamber is written against (`import type { Chamber } from 'atrium'`):
 *What Atrium gives a chamber*. Ctrl-C stops every chamber and then Atrium.
 
+While a chamber is written, the same host runs it: `pnpm exec atrium dev` in the host's
+folder serves the chambers on port 8000 (`http://<name>.localhost:8000/`) and starts
+Atrium again whenever a file of a chamber changes. A chamber has no install of its own;
+the host's `pnpm-workspace.yaml` points at the folder it is written in, and its tests
+and type check run on the host's install.
+
 ## Working here
 
 This repository is worked under the Unities: the code, its test, its doc line and its
