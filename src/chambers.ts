@@ -1,0 +1,100 @@
+import { readFile, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+// A host is the folder whose package.json lists Atrium and the chambers as
+// dependencies, the way a program lists libraries. A dependency is a chamber
+// when its own package.json has an `atrium` field holding an object.
+
+export type MountedChamber = {
+  name: string;
+  // The chamber's own directory, after the workspace link is followed.
+  dir: string;
+  // The file the chamber's package exports.
+  entry: string;
+  // Its default export. Task 03 gives this a shape; here it is only loaded.
+  module: unknown;
+};
+
+type PackageJson = {
+  name?: string;
+  dependencies?: Record<string, string>;
+  exports?: unknown;
+  atrium?: unknown;
+};
+
+const readPackageJson = async (path: string): Promise<PackageJson> =>
+  JSON.parse(await readFile(path, 'utf8'));
+
+const isMissing = (error: unknown): boolean =>
+  error instanceof Error && 'code' in error && error.code === 'ENOENT';
+
+const isChamber = (packageJson: PackageJson): boolean => {
+  const field = packageJson.atrium;
+  return typeof field === 'object' && field !== null && !Array.isArray(field);
+};
+
+// The file `exports` gives for the package itself, as an ES module import sees
+// it: a string, the "." entry, or the "import", "node" or "default" condition.
+// require.resolve would apply the "require" condition instead, and miss a
+// chamber that exports for "import" only.
+const entryOf = (exportsField: unknown): string | undefined => {
+  if (typeof exportsField === 'string') return exportsField;
+  if (typeof exportsField !== 'object' || exportsField === null || Array.isArray(exportsField)) {
+    return undefined;
+  }
+  const field = exportsField as Record<string, unknown>;
+  return entryOf(field['.'] ?? field.import ?? field.node ?? field.default);
+};
+
+const readHost = async (hostRoot: string): Promise<PackageJson> => {
+  try {
+    return await readPackageJson(join(hostRoot, 'package.json'));
+  } catch (error) {
+    if (isMissing(error)) {
+      throw new Error(`${hostRoot} has no package.json: run atrium in a host's folder`);
+    }
+    throw error;
+  }
+};
+
+const readDependency = async (hostRoot: string, name: string): Promise<PackageJson> => {
+  try {
+    return await readPackageJson(join(hostRoot, 'node_modules', name, 'package.json'));
+  } catch (error) {
+    if (isMissing(error)) {
+      throw new Error(`dependency ${name} is not installed in ${hostRoot}: run pnpm install`);
+    }
+    throw error;
+  }
+};
+
+export const findChambers = async (hostRoot: string): Promise<string[]> => {
+  const host = await readHost(hostRoot);
+  const found: string[] = [];
+  for (const name of Object.keys(host.dependencies ?? {})) {
+    if (isChamber(await readDependency(hostRoot, name))) found.push(name);
+  }
+  return found;
+};
+
+export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]> => {
+  const mounted: MountedChamber[] = [];
+  for (const name of await findChambers(hostRoot)) {
+    // The real path leaves node_modules, which is where Node strips types.
+    const dir = await realpath(join(hostRoot, 'node_modules', name));
+    const exported = entryOf((await readDependency(hostRoot, name)).exports);
+    if (exported === undefined) {
+      throw new Error(`chamber ${name} (${dir}) exports no module: set "exports" in its package.json`);
+    }
+    const entry = join(dir, exported);
+    let loaded: { default?: unknown };
+    try {
+      loaded = await import(pathToFileURL(entry).href);
+    } catch (error) {
+      throw new Error(`chamber ${name} (${dir}) could not be loaded`, { cause: error });
+    }
+    mounted.push({ name, dir, entry, module: loaded.default });
+  }
+  return mounted;
+};

@@ -24,8 +24,9 @@ pnpm install                     # also points git at .githooks (the `prepare` s
 ```
 
 Each script is plain `node`, so `node scripts/compile-record.mjs` works where pnpm is not
-at hand. Atrium needs Node 26 or newer (`engines` in `package.json`). There is no command
-to run Atrium yet. `pnpm run test:hooks` takes about two minutes; run it when the gate's
+at hand. Atrium needs Node 26 or newer (`engines` in `package.json`). Atrium runs from a
+host folder, not from this repository (`docs/SPEC.md`, *What a chamber is*). The tests run
+`pnpm install` in temporary hosts, so they need pnpm and, the first time, the registry. `pnpm run test:hooks` takes about two minutes; run it when the gate's
 settings change, not on every commit.
 
 ## Code rules

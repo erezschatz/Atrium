@@ -219,3 +219,95 @@ command to call at start.
 it, and it exercises a JSON import and a `.ts` import under type stripping.
 
 Source: [tasks/01-toolchain-green.md](../tasks/01-toolchain-green.md)
+
+## D17 · 2026-12-12 · A host folder is the workspace root and the list of chambers
+
+**Decision** — Atrium runs from a host: a folder of Erez's, not the Atrium repository,
+whose `package.json` lists `atrium` and each chamber as `workspace:*` dependencies and
+whose `pnpm-workspace.yaml` points at their folders, wherever they are. The host's
+lockfile is the one lockfile. Atrium mounts the host's `dependencies` that mark
+themselves as chambers, and nothing else.
+**Rejected** — The Atrium repository as the workspace root, with a gitignored
+`chambers/` folder of links or clones and every marked workspace package mounted.
+Scanning the workspace's packages instead of reading the host's dependencies.
+**Why** — Erez chose it on 2026-12-12, from the two layouts Claude put to him, both
+tried in a scratch folder first. The host's `package.json` is literally a program
+importing applications as libraries, and the Atrium repository names no chamber. The
+other layout keeps the list of mounted chambers as gitignored state inside Atrium, close
+to Deno Atrium's `chambers.json`.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D18 · 2026-12-12 · A chamber marks itself with an `atrium` field and exports its module
+
+**Decision** — A package is a chamber when its `package.json` has an `atrium` field
+holding an object (empty for now). Its main export (`exports`) is a TypeScript module
+whose default export is the chamber; task 03 gives that its shape.
+**Rejected** — No marker: importing every dependency of the host and mounting those
+whose default export looks like a chamber.
+**Why** — Erez chose it on 2026-12-12, from the two Claude put to him. A field is read
+without running the package's code, so a host can depend on an ordinary library without
+Atrium importing it to find out.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D19 · 2026-12-12 · Fixture hosts are written and installed by the tests
+
+**Decision** — The tests write a host into a temporary folder, with a copy of Atrium
+(`package.json`, `src`, `bin`) and the fixture chambers as its workspace members, and
+run `pnpm install --prefer-offline` in it (`src/test-host.ts`), using the pnpm that runs
+the tests (`npm_execpath`), and remove it afterwards. The command's tests run the `bin`
+that install linked for the host. The fixtures' third-party packages
+are `ms` 2.1.3 and 3.0.0-canary.1, and `left-pad` 1.3.0 as a dependency that is not a
+chamber.
+**Rejected** — Fixture folders committed to this repository, with a lockfile of their
+own. Linking this repository itself into the fixture host instead of a copy. A fixture
+host without Atrium in it.
+**Why** — A committed fixture under `src/` would be type-checked against packages Atrium
+does not have, and would put a chamber's dependencies into Atrium's tree, which is what
+the test has to show does not happen. A host's install rewrites each member's
+`node_modules`, so linking this repository would leave its own install pointing into a
+temporary folder that the test then deletes; a copy is what a host holds in every way
+that matters here. Without Atrium in the host, nothing would show Atrium and a chamber
+under one lockfile (found by the review below). The cost: the tests need pnpm, and the
+registry the first time on a machine.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D20 · 2026-12-12 · The `atrium` command arrives now, mounting only
+
+**Decision** — `bin/atrium.ts`, declared as the package's `bin`, is run in a host's
+folder (`pnpm exec atrium`). It refuses a Node below the floor, mounts the chambers and
+prints one line per chamber. It serves nothing.
+**Rejected** — Leaving the command to task 03, which serves.
+**Why** — Erez's box needs "one install and one start" in a host, and the floor check of
+task 01 was waiting for a caller.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D21 · 2026-12-12 · `prepare` sets the git hook only in a folder with its own `.git`
+
+**Decision** — `prepare` is `test -e .git && git config core.hooksPath .githooks ||
+true`.
+**Rejected** — Keeping `git config core.hooksPath .githooks` as it was. Asking
+`git rev-parse` whether the folder is inside a repository.
+**Why** — pnpm runs a workspace member's `prepare` during the host's install. In a copy
+of Atrium without `.git`, the old script exited 128 and failed the whole install (seen
+in the scratch run). `git rev-parse` would also answer yes for a copy inside some other
+repository, and would then set that repository's hook.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)
+
+## D22 · 2026-12-12 · Atrium reads a chamber's entry from `exports` itself
+
+**Decision** — Atrium takes the chamber's entry from its `exports`: a string, or the
+`"."`, `"import"`, `"node"` or `"default"` entry, in that order, followed one level down
+when that is itself an object. A chamber with none of these is refused by name.
+**Rejected** — `require.resolve` from the host, which applies the `"require"` condition
+and misses a chamber that exports for `"import"` only. A module-resolution hook.
+`import.meta.resolve` with a parent, which Node 26 has only behind a flag.
+**Why** — A chamber is an ES module, so its entry is what an import would see. The plain
+reading covers every form a chamber's `package.json` is likely to use, in a few lines.
+Found by the review below.
+
+Source: [tasks/02-a-chamber-is-a-package.md](../tasks/02-a-chamber-is-a-package.md)

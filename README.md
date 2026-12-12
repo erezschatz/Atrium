@@ -22,6 +22,13 @@ decisions taken at the start and the plan.
 Without pnpm, turn the commit hook on by hand: `git config core.hooksPath .githooks`.
 Machines and versions: [docs/SETUP.md](docs/SETUP.md).
 
+## Running chambers
+
+Atrium is started from a *host*: a folder whose `package.json` lists `atrium` and the
+chambers as workspace dependencies, and whose `pnpm-workspace.yaml` points at their
+folders. In it, `pnpm install` and then `pnpm exec atrium`. The layout:
+[docs/SPEC.md](docs/SPEC.md), *What a chamber is*.
+
 ## Working here
 
 This repository is worked under the Unities: the code, its test, its doc line and its

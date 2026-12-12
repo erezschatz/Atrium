@@ -58,14 +58,57 @@ dependencies, and it exports what Atrium mounts. Atrium never keeps a list of wh
 chambers need.
 
 All chambers and Atrium are installed by **one install with one lockfile**, into one
-process. The intended mechanism is a single pnpm workspace that holds Atrium and the
-chambers. Whether that mechanism holds for TypeScript chambers is the first thing built
-(`tasks/02-a-chamber-is-a-package.md`); nothing later is worth building if it does not.
+process: a pnpm workspace whose root is a **host** (task 02, which proved it for
+TypeScript chambers).
+
+**The host.** A folder of Erez's, not the Atrium repository, plays the part of the
+program that imports libraries. Its `package.json` lists `atrium` and each chamber as
+dependencies (`workspace:*`); its `pnpm-workspace.yaml` points at their folders, which
+may sit anywhere, such as `~/dev/Atrium` and `~/dev/Dentro`, by paths relative to the
+host (pnpm does not resolve an absolute one); its `pnpm-lock.yaml` is the
+one lockfile. `pnpm install` and then `pnpm exec atrium` in that folder start Atrium.
+
+```
+~/atrium-host/
+  package.json          dependencies: { "atrium": "workspace:*", "dentro": "workspace:*" }
+  pnpm-workspace.yaml   packages: [ "../dev/Atrium", "../dev/Dentro" ]
+  pnpm-lock.yaml
+```
+
+**What a chamber's package says.** An `atrium` field in its `package.json` (an object,
+empty for now; an array, `null` or a string does not count) marks it as a chamber. Its
+`exports` names a TypeScript module whose default export is the chamber: as a string, or
+under `"."`, `"import"`, `"node"` or `"default"`. Task 03 gives that default export its
+shape.
+
+```json
+{ "name": "dentro", "type": "module", "exports": "./chamber.ts", "atrium": {},
+  "dependencies": { "jsdom": "25.0.1" } }
+```
+
+**How Atrium finds them.** The chambers are the host's `dependencies` whose own
+`package.json` has the `atrium` field, in the order the host lists them; nothing else is
+scanned. Atrium follows each one's link in the host's `node_modules` to its folder, takes
+the file its `exports` names there, and imports it into its own process. A host that is
+not installed, a chamber with no `exports` and a chamber that throws while loading each
+stop the start with a line naming it.
+
+**What was found** (task 02, Node 26.14.0, pnpm 12.28.0):
+
+- Node does not strip types under `node_modules`. A workspace chamber is linked there,
+  and Node follows the link to the chamber's own folder, where it does strip them. So a
+  chamber has to be a workspace member, not a package installed from a registry or git.
+- Two chambers that declare the same version of a package share one copy, one module
+  instance in the process. A different version is a second copy, loaded beside it.
+- The host's install rewrites each member's `node_modules` to point into the host's
+  store, Atrium's own included. A checkout belongs to one install at a time: after
+  `pnpm install` in `~/dev/Atrium` or `~/dev/Dentro` itself, run it in the host again
+  before starting, and the other way round. Open: whether the server's host uses
+  checkouts of its own (phase 2).
+- Atrium's `prepare` script runs in the host's install too; it sets the git hook only
+  where the folder has its own `.git`.
 
 A chamber may be front-only: a package with static files and no handlers.
-
-Open, settled by task 02: where chambers sit on disk, how Atrium finds them, and what
-exactly a chamber's package exports.
 
 ## What Atrium gives a chamber
 
@@ -106,7 +149,10 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `src/node-version.ts` | the Node floor, read from `engines` in `package.json`, and the check of a version against it; nothing calls it yet (the command will, at start) |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor and mounts the chambers; serving them is task 03 |
+| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`) |
+| `src/node-version.ts` | the Node floor, read from `engines` in `package.json`, and the check of a version against it |
+| `src/test-host.ts` | for tests only: writes a host with fixture chambers in a temporary folder and runs `pnpm install` in it |
 | `tsconfig.json` | settings of the type check only; Node never reads it |
 
 ## Stack
