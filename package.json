@@ -8,6 +8,15 @@
     "prepare": "git config core.hooksPath .githooks",
     "record": "node scripts/compile-record.mjs",
     "changelog": "node scripts/compile-changelog.mjs",
-    "test:hooks": "node --test .claude/hooks/check-unit.test.mjs"
+    "test:hooks": "node --test .claude/hooks/check-unit.test.mjs",
+    "test": "node --test \"{src,bin}/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

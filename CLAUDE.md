@@ -15,6 +15,8 @@ How to work in this repository.
 ## Commands
 
 ```bash
+pnpm test                        # the tests of src/ and bin/ (node --test)
+pnpm run typecheck               # the type check (tsc, no output files)
 pnpm run record                  # compile docs/DECISIONS.md and docs/PLAN.md from tasks/ — before every commit
 pnpm run changelog -- <version>  # compile CHANGELOG.md at release; commit with --no-verify
 pnpm run test:hooks              # tests of .claude/hooks/check-unit.mjs
@@ -22,8 +24,9 @@ pnpm install                     # also points git at .githooks (the `prepare` s
 ```
 
 Each script is plain `node`, so `node scripts/compile-record.mjs` works where pnpm is not
-at hand. There is no command to run Atrium yet; task 01 adds the test and type-check
-commands, and this section is updated in that commit.
+at hand. Atrium needs Node 26 or newer (`engines` in `package.json`). There is no command
+to run Atrium yet. `pnpm run test:hooks` takes about two minutes; run it when the gate's
+settings change, not on every commit.
 
 ## Code rules
 

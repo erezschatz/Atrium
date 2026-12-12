@@ -165,3 +165,57 @@ skeleton asks `CLAUDE.md` to state. They are written down so that a session has
 something to follow, and named here so that nobody takes them for rulings.
 
 Source: [tasks/00-skeleton-and-documentation.md](../tasks/00-skeleton-and-documentation.md)
+
+## D13 · 2026-12-12 · Node 26 is the floor
+
+**Decision** — `engines.node` is `>=26`, written in `package.json` and `docs/SETUP.md`.
+**Rejected** — 24 (maintenance LTS until April 2028); 22 (the version the skeleton's
+checks happened to run on, in Linux).
+**Why** — 26 has been the active LTS line since October 2026, it is what the Mac runs
+(26.14.0), and it is the only version the tests and the type check have run on. A floor
+lower than anything tested would be a claim nobody checked. Lowering it later is cheap:
+a run of the tests on the older line and a new decision. The server will need 26 in
+phase 2.
+
+Source: [tasks/01-toolchain-green.md](../tasks/01-toolchain-green.md)
+
+## D14 · 2026-12-12 · Tests on `node:test`, types checked by TypeScript 7
+
+**Decision** — `pnpm test` is `node --test "{src,bin}/**/*.test.ts"`. `pnpm run
+typecheck` is `tsc -p tsconfig.json` from `typescript` 7 as a dev dependency, with
+`noEmit`, `strict` and `erasableSyntaxOnly`, so the type check also refuses the syntax
+Node cannot strip (enums, namespaces, parameter properties). `@types/node` 26 is the
+second dev dependency. Both have a row in the stack table of `docs/SPEC.md`.
+**Rejected** — A test framework (Vitest, Jest). No type check at all, since Node only
+strips types. TypeScript 6 or 5.x, the JavaScript compiler.
+**Why** — `node:` built-ins first: the runner Node ships needs no dependency. The type
+check is the only thing that reads the types, and `erasableSyntaxOnly` turns the code
+rule in `CLAUDE.md` into a check. 7 is TypeScript's current release. The test glob is
+explicit so that `pnpm test` does not also run the gate's own tests, which take about
+two minutes.
+
+Source: [tasks/01-toolchain-green.md](../tasks/01-toolchain-green.md)
+
+## D15 · 2026-12-12 · `tsconfig.json` is a manifest to the gate; the lockfile is not
+
+**Decision** — The `manifest` pattern in `.claude/hooks/unities.json` also matches
+`tsconfig.json`, so a change to it needs a doc line and a task record. `pnpm-lock.yaml`
+matches no role.
+**Rejected** — Leaving `tsconfig.json` unclassified; classifying the lockfile.
+**Why** — `tsconfig.json` decides what the type check accepts, which is a rule of the
+code. The lockfile changes with `package.json`, which is already a manifest, or with an
+update of versions within the same ranges, which is not worth a doc line.
+
+Source: [tasks/01-toolchain-green.md](../tasks/01-toolchain-green.md)
+
+## D16 · 2026-12-12 · The first unit is the Node floor check
+
+**Decision** — The first file under `src/` is `node-version.ts`: the floor read from
+`engines` in `package.json`, and a numeric comparison of a version against it, for the
+command to call at start.
+**Rejected** — A placeholder file that exists only to have a test.
+**Why** — The acceptance needs a first TypeScript file with a test, and the promise is
+"I know which Node it needs". This is the smallest real piece of the runtime that serves
+it, and it exercises a JSON import and a `.ts` import under type stripping.
+
+Source: [tasks/01-toolchain-green.md](../tasks/01-toolchain-green.md)

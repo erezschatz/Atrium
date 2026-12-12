@@ -101,8 +101,13 @@ ruled on; see the last decision of task 00). The browser isolates
 storage, cookies and service workers per origin, so a hostname per chamber keeps
 chambers out of each other's browser state.
 
-There is no file layout yet. `src/` holds the runtime and `bin/` its command; task 01
-confirms or changes that, and this section gets its file table when the first file lands.
+`src/` holds the runtime and `bin/` its command, each test beside its unit as
+`<name>.test.ts` (task 01 kept the layout of task 00's working defaults).
+
+| File | What it is |
+| --- | --- |
+| `src/node-version.ts` | the Node floor, read from `engines` in `package.json`, and the check of a version against it; nothing calls it yet (the command will, at start) |
+| `tsconfig.json` | settings of the type check only; Node never reads it |
 
 ## Stack
 
@@ -110,9 +115,12 @@ No dependency is added without a row here.
 
 | Dependency | What it replaces | Why |
 | --- | --- | --- |
-| Node (version floor set by task 01) | Deno | Decided at kickoff: Node, not Deno or Bun. Runs TypeScript directly by stripping types. |
+| Node 26 or newer | Deno | Decided at kickoff: Node, not Deno or Bun. Runs TypeScript directly by stripping types. The floor is task 01's decision. |
 | pnpm, one workspace | Deno's import map plus symlinked chambers | One install and one lockfile is the "single dependency tree"; pnpm links workspace packages from their own directories. To be proven by task 02. |
 | TypeScript as Node runs it (erasable syntax only) | a build step | No enums, namespaces or constructor parameter properties, since Node strips types and does not transform. A working default (task 00, last decision). |
+| `node:test` | a test framework | Task 01: the runner Node ships; no dependency. |
+| `typescript` 7 (dev only) | — | Task 01: the type check, `tsc` with `noEmit` and `erasableSyntaxOnly`. Never runs in Atrium; Node only strips types and checks nothing. |
+| `@types/node` 26 (dev only) | — | Task 01: the types of the `node:` built-ins, for the type check. |
 | `node:` built-ins for the core | an HTTP framework in Atrium itself | Carried from Deno Atrium, whose core used only built-ins; a working default (task 00, last decision). A chamber may use any router it declares. |
 
 The Unities tooling (`.claude/hooks/`, `scripts/`) uses only `node:` built-ins.

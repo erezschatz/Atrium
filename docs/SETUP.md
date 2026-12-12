@@ -13,8 +13,9 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 
 | Tool | Version | Note |
 | --- | --- | --- |
-| Node | floor not set | Task 01 sets it and writes it here and in `package.json`. The Unities scripts need nothing newer than `node:test`. |
-| pnpm | not pinned | The design depends on pnpm workspaces (task 02). Until a workspace exists, the scripts run with plain `node`. |
+| Node | 26 or newer | `engines` in `package.json`. 26 is the active LTS line and the only one the tests have run on; why not lower is task 01's decision. |
+| pnpm | not pinned | The design depends on pnpm workspaces (task 02). `pnpm install` brings the dev dependencies (`typescript`, `@types/node`); the Unities scripts run with plain `node`. Task 01 ran pnpm 12.28.0. |
+| TypeScript | 7, from `devDependencies` | Only for `pnpm run typecheck`. Node runs `.ts` files by stripping types, and never uses it. |
 | git | any | `core.hooksPath` must be `.githooks`; `pnpm install` sets it, or run `git config core.hooksPath .githooks`. |
 
 The skeleton was written and its checks were run with Node 22.23.5 and git 2.43.0, in
@@ -23,9 +24,15 @@ on the Mac.
 
 ## Remotes
 
-No remote was set when the repository was created. `base` in
-`.claude/hooks/unities.json` is `origin/main`; name the remote `origin` and the branch
-`main`, or change that value in the commit that adds the remote.
+The remote is `origin` (`github.com/erezschatz/Atrium`) and the branch `main`, which is
+what `base` in `.claude/hooks/unities.json` expects (`origin/main`).
+
+## pnpm and PATH
+
+pnpm 12 installs its binary in `$PNPM_HOME/bin`, not in `$PNPM_HOME`. A shell that has
+`~/Library/pnpm` on its `PATH` but not `~/Library/pnpm/bin` reports `pnpm: command not
+found`; this happened to the Claude Code session that did task 01, whose `PATH` was older
+than `~/.bashrc`. Restart the app, or call `~/Library/pnpm/bin/pnpm`.
 
 ## The Unities tooling
 

@@ -15,7 +15,9 @@ decisions taken at the start and the plan.
 
 ## Setup
 
-    pnpm install     # also runs `git config core.hooksPath .githooks`
+    pnpm install          # Node 26 or newer; also runs `git config core.hooksPath .githooks`
+    pnpm test             # the tests
+    pnpm run typecheck    # the type check
 
 Without pnpm, turn the commit hook on by hand: `git config core.hooksPath .githooks`.
 Machines and versions: [docs/SETUP.md](docs/SETUP.md).
