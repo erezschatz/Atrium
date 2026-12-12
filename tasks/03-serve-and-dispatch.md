@@ -14,7 +14,7 @@ gets the requests for its own hostname.
 - [x] Claude: a test starts Atrium with two fixture chambers and shows a request for each hostname reaching the right chamber, and a request for an unknown hostname refused
 - [x] Claude: a test shows Atrium serving HTTPS from a certificate and key it is given, and plain HTTP behind a proxy with `X-Forwarded-Proto` respected
 - [x] Claude: `docs/SPEC.md` states what a chamber exports to receive requests; the choice is a decision in this file
-- [ ] Maintainer: on the Mac, with a local certificate, a browser opens two fixture chambers on two hostnames
+- [x] Maintainer: on the Mac, with a local certificate, a browser opens two fixture chambers on two hostnames
 
 ## Decisions
 
@@ -361,3 +361,32 @@ client-goes-away test also logs a response that broke off.
 
 **Not asked** — silencing Atrium's broke-off log.
 
+## What was done
+
+The maintainer's check for box 4, on the Mac, reported in the chat on 2026-12-12 in two
+parts; box 4 ticked from both. This answers the first record's *Left to the maintainer*.
+
+- The report: "alpha and beta both turned up on the browser in order".
+- Asked by Claude whether the steps were run as written, with the `openssl` certificate
+  (`CERT_PATH` and `KEY_PATH`, port 8443), opening `https://alpha.localhost:8443/` and
+  `https://beta.localhost:8443/`, each page showing its own name, the maintainer answered
+  "Yes, exactly that".
+- Neither part names the browser, or says that the `https://` URL on each page was read;
+  the record claims neither.
+- Read by Claude afterwards: `~/atrium-host-check` no longer exists, and
+  `~/dev/Atrium/node_modules/typescript` links to the repository's own `.pnpm`. Whether
+  Atrium was stopped with Ctrl-C and `pnpm install --force` used was not reported.
+
+The change is this file and `docs/PLAN.md`, whose line for step 03 the compiler moves to
+"done"; nothing in the code or the other docs was touched.
+
+The reader's findings, before the commit: this record first stated a certificate,
+hostnames and the steps that the one-line report did not give, and ticked box 4 on it;
+the confirmation above was asked for and the record rewritten to quote both parts. It
+also noted that the Promise says "over HTTPS" while Atrium also serves plain HTTP when it
+has no certificate: that mode is the behind-a-proxy one of the decision on
+`X-Forwarded-Proto`, where the browser still speaks HTTPS to the proxy, and the Context is
+not rewritten after the fact. And it noted two `## What was done` headings in one file,
+which is the format: one section per change (`tasks/README.md`).
+
+Reviewed by: a read-only Claude subagent that had not seen the work, carrying out `docs/reviewer.md` against the staged diff and the maintainer's report.
