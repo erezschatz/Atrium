@@ -18,7 +18,7 @@ machine, with no login in the way, and restart when I change a file.
 - [x] Claude: a test shows the chamber's own declared dependencies resolved without anything added to Atrium
 - [x] Claude: a test shows a change to a chamber file picked up without restarting by hand
 - [x] Claude: `README.md` and `docs/SPEC.md` say how a chamber is developed: in a host, where the command is typed, and that a chamber has no install of its own
-- [ ] Maintainer: on the Mac, in a host's folder that lists a fixture chamber, the command starts it; a browser shows it; an edit to its page shows after a reload
+- [x] Maintainer: on the Mac, in a host's folder that lists a fixture chamber, the command starts it; a browser shows it; an edit to its page shows after a reload
 
 ## Decisions
 
@@ -416,3 +416,39 @@ Supersedes: D42
 - Checked: `pnpm run typecheck` and `pnpm test`, by the reader named below.
 
 Reviewed by: a third `unities:validator` subagent, 2026-12-12, reading the staged diff cold: all five questions hold; `pnpm run typecheck` printed no errors and `pnpm test` printed 71 tests, 71 pass, 0 fail. It noted that the test would also pass with a fixed port other than 80; that no number is written in is shown by reading `src/dev.ts`
+
+## What was done
+
+The maintainer's check for box 5, on the Mac, reported in the chat on 2026-12-13; box 5
+ticked from it.
+
+- The steps Claude gave: a host folder `~/atrium-host` whose `pnpm-workspace.yaml` lists
+  `../dev/Atrium` and a chamber `hello` that answers `first`; `pnpm install`, then
+  `pnpm exec atrium dev`; open the address of the `mounted` line in a browser and see
+  `first`; change the chamber to answer `second` and save, see `starting again` and the
+  same port; reload and see `second`; Ctrl-C once and get the prompt back. The answer
+  asked for was "it works" or what was seen instead.
+- The report: "it works". It names no step, port or browser, and the record claims none
+  of them one by one.
+- Read by Claude afterwards: `~/atrium-host/hello/chamber.ts` answers `second`;
+  `~/atrium-host` has a `pnpm-lock.yaml` and a `data` folder; no `atrium.ts` process was
+  running; this repository's `node_modules/typescript` linked into `~/atrium-host`, and
+  Claude ran `pnpm install --force` here to put the repository's own install back.
+- Ctrl-C from a real terminal was on the first record's list of what no test tries; the
+  report covers it only as part of "it works".
+
+- `~/atrium-host` has been removed since: it was there when Claude read the lines
+  above, and gone when the reader looked later the same day, 2026-12-13. Claude did not
+  remove it. A reader will not find it, and what Claude read in it rests on Claude's
+  word.
+
+The change is this file and `docs/PLAN.md`; nothing in the code or the other docs was
+touched.
+
+The reader's finding, before the commit: the lines on what Claude read in `~/atrium-host`
+could not be confirmed, because the folder was not there; the bullet above was added for
+it. The reader had the maintainer's two words, and the message they answered, only from
+Claude. It found box 5 justly ticked: the steps cover the box's three clauses and "it
+works" answers the question that was put.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-13, carrying out `docs/reviewer.md` against the staged diff: recommendation merge, once the record says the host folder is gone; `pnpm run typecheck` printed no errors and `pnpm test` printed 71 tests, 71 pass, 0 fail.
