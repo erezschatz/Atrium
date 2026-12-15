@@ -253,6 +253,9 @@ lockfile of its own: the host's install is the only one its checkout has, and it
 and its type check run on it. For the types of the runtime API it lists `atrium` among
 its development dependencies as `workspace:*`, which installs only inside a host.
 
+What an app on Deno changes to become a chamber, from Dentro's conversion:
+`docs/deno-app-to-chamber.md` (task 06).
+
 ## Architecture (intended)
 
 ```

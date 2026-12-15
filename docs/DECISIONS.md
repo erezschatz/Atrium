@@ -723,3 +723,18 @@ Atrium then says the port is in use and waits for the next change.
 Supersedes: D42
 
 Source: [tasks/05-atrium-dev.md](../tasks/05-atrium-dev.md)
+
+## D47 · 2026-12-15 · The spec's chamber example keeps `satisfies`; the guide shows how to test one
+
+**Decision** — `docs/SPEC.md` goes on writing a chamber as `export default { … }
+satisfies Chamber`. A chamber's test that calls it as Atrium does assigns the import to
+a variable typed `Chamber` first; `docs/deno-app-to-chamber.md` shows that pattern.
+**Rejected** — changing the spec's example to an annotated `const chamber: Chamber = { … }`
+exported by name; a helper in Atrium (`defineChamber`) that widens the type.
+**Why** — `satisfies` gives the chamber's own code the narrow types it wrote (a
+one-argument `fetch` stays one-argument, `start` is known to exist), which is what the
+chamber wants; only a test that stands in for Atrium needs the contract's wider type,
+and one typed line gives it. A helper would be the first thing a chamber imports from
+Atrium at run time, where the spec has it import types only.
+
+Source: [tasks/06-dentro-as-a-chamber.md](../tasks/06-dentro-as-a-chamber.md)
