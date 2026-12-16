@@ -15,7 +15,7 @@ dependencies declared in its own package, and I can see from one page what it to
 
 - [x] Claude: `docs/` has a page that says what a Deno app's repository changes to become a chamber, written from what Dentro needed
 - [x] Claude: every gap Dentro showed in the runtime is either closed in this task, with a test, or is a new task file named in this file's record
-- [ ] Maintainer: on the Mac, `atrium dev` in a Dentro checkout that follows that page serves Dentro; an outline is created, edited, saved and still there after a restart
+- [x] Maintainer: on the Mac, `atrium dev` in a Dentro checkout that follows that page serves Dentro; an outline is created, edited, saved and still there after a restart
 
 ## Decisions
 
@@ -105,3 +105,30 @@ In answer to the review above, before the first commit of this task.
 - Checked: `pnpm run typecheck` and `pnpm test`, run by the reader named below.
 
 Reviewed by: the same `unities:validator` subagent, 2026-12-15, which read the re-staged diff and found both lines of the item to hold and nothing else changed
+
+## What was done
+
+The maintainer's check for the third box, on the Mac, reported in the chat on
+2026-12-16; the box ticked from it.
+
+- The steps Claude gave (the record's *For the maintainer's box* above): in
+  `~/atrium-host`, `pnpm install`, then `ATRIUM_PORT=9128 pnpm exec atrium dev`; open
+  `http://dentro.localhost:9128/` and see a starter tab; type nodes, indent one, save as
+  an `.opml` file under the home folder and see it in the recent files; edit and save
+  again; Ctrl-C, start the same command again, reload, and see the file in the recent
+  files, opening with the edits; then `pnpm install --force` in `~/dev/Atrium`.
+- The report: "All done, all good". It names no step one by one, and this record claims
+  none of them one by one.
+- Read by Claude afterwards, 2026-12-16: `~/atrium-host` has a `pnpm-workspace.yaml`, a
+  `pnpm-lock.yaml` and `data/dentro/recent.json`, whose list holds `.opml` files under
+  the home folder saved on 2026-12-15 and 2026-12-16; this repository's
+  `node_modules/typescript` links into its own `.pnpm`, not into the host.
+- With this box every box in the file is ticked. The promise, read against it: Dentro
+  runs under Atrium on the Mac with `hono` declared in its own `package.json`, and
+  `docs/deno-app-to-chamber.md` is the one page that says what it took. The milestone
+  after 06 (D10) is reached.
+
+The change is this file and `docs/PLAN.md`; nothing in the code or the other docs was
+touched.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-16, carrying out `docs/reviewer.md` against the staged diff: nothing found; it read the host folder and found the lines above to hold, and found the promise kept; `pnpm run typecheck` printed no errors and `pnpm test` printed 71 tests, 71 pass, 0 fail
