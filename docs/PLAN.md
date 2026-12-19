@@ -30,6 +30,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 
 - After 02: a TypeScript chamber with a dependency of its own runs inside Atrium's process, from one install and one lockfile. Nothing later is worth building if this fails. (D6)
 - After 06: Dentro runs under `atrium dev` on the Mac, with its dependencies declared in its own package. (D10)
+- Before 07: tasks 12 to 17 are done, by D48; the next open one of them is the next step. (D53)
 
 ## Not in scope
 
