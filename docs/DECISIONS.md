@@ -750,3 +750,40 @@ is built on the server, the lifecycle and the request conversion these tasks cor
 and the final run closes the phase, so nothing found before it may come after it.
 
 Source: [tasks/12-who-can-reach-atrium.md](../tasks/12-who-can-reach-atrium.md)
+
+## D49 · 2026-12-19 · Atrium listens on the loopback unless it is told otherwise
+
+**Decision** — With no address given, `atrium` and `atrium dev` both listen on the
+loopback, so only the machine itself reaches a chamber. The server, or any machine whose
+chambers are meant to be reached from outside, says so.
+**Rejected** — The loopback for `atrium dev` only, with plain `atrium` on every
+interface as before and as Deno Atrium did. The loopback when serving plain HTTP and
+every interface when given a certificate.
+**Why** — The maintainer chose it on 2026-12-19, from the three Claude offered. Being
+reachable from a network is then always something someone wrote down, under either
+command, and there is no rule to remember about which case is open. The cost is one
+setting on the server in phase 2, and on any machine whose proxy runs elsewhere.
+
+Source: [tasks/12-who-can-reach-atrium.md](../tasks/12-who-can-reach-atrium.md)
+
+## D50 · 2026-12-19 · `ATRIUM_ADDRESS` holds one IP address; the default is `127.0.0.1`
+
+**Decision** — The setting is `ATRIUM_ADDRESS`, read from the environment like the
+others and never part of a chamber's `config`. It holds the IP address of one interface;
+empty counts as not set; anything that is not an IP address stops the start with
+`ATRIUM_ADDRESS is not an IP address: <value>`. The default is `127.0.0.1` alone, not
+`::1` as well. The command's last line names the address: `listening on <address> port
+<port>`.
+**Rejected** — `ATRIUM_HOST` and `ATRIUM_LISTEN` as the name. Accepting a name such as
+`localhost`. Listening on both loopback addresses by default, which takes two servers.
+**Why** — The maintainer chose the name on 2026-12-19, from the three Claude offered:
+"host" already means the folder Atrium runs from, and hostnames are how chambers are
+found. The rest is Claude's. A name is looked up at each start and can come to mean
+another interface, and `localhost` gives two addresses of which Node would take one. On
+the Mac `localhost` and `<name>.localhost` resolve to `127.0.0.1` first and `::1` second
+(read with `dns.lookup` on 2026-12-19), so one server on `127.0.0.1` is where a browser
+arrives; a client that tries only `::1` is refused, and sets `ATRIUM_ADDRESS=::1` or
+uses the other address. The line says the address because where Atrium listens is now
+something a person may have set wrong.
+
+Source: [tasks/12-who-can-reach-atrium.md](../tasks/12-who-can-reach-atrium.md)

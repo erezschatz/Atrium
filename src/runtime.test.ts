@@ -107,6 +107,7 @@ test('a chamber reads the setting given to Atrium for it, and no other', () => {
     FIRST_GREETING: 'not for notes',
     GREETING: 'not prefixed',
     ATRIUM_DOMAIN: 'example.net',
+    ATRIUM_ADDRESS: '0.0.0.0',
   };
   assert.equal(envPrefixOf('notes'), 'NOTES_');
   assert.equal(envPrefixOf('@scope/my-app'), 'MY_APP_');

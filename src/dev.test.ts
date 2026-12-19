@@ -4,7 +4,8 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request } from 'node:http';
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { connect } from 'node:net';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { devEnv, freePort, isIgnored } from './dev.ts';
 import { makeHost, removeHosts } from './test-host.ts';
@@ -79,7 +80,7 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 // The port changes with every start (ATRIUM_PORT is 0), so it is read from the
 // last line that names one.
 const port = (): number | undefined => {
-  const listening = dev.lines.map((line) => /^listening on port (\d+)$/.exec(line)).filter((match) => match !== null);
+  const listening = dev.lines.map((line) => /^listening on \S+ port (\d+)$/.exec(line)).filter((match) => match !== null);
   return listening.length === 0 ? undefined : Number(listening[listening.length - 1][1]);
 };
 
@@ -133,6 +134,23 @@ test('run in a host, atrium dev serves a chamber, its own dependency resolved an
   // The chamber's dependency is its own: Atrium's package in the host names no ms.
   const atrium = JSON.parse(await readFile(join(host, 'atrium', 'package.json'), 'utf8'));
   assert.equal('ms' in { ...atrium.dependencies, ...atrium.devDependencies }, false);
+});
+
+test('atrium dev answers on the loopback and refuses a connection to the machine\'s other addresses', async (t) => {
+  await answers('200 first local 7200000');
+  const others = Object.values(networkInterfaces()).flat()
+    .filter((entry) => entry !== undefined && !entry.internal && entry.family === 'IPv4')
+    .map((entry) => entry!.address);
+  if (others.length === 0) return t.skip('this machine has no address but the loopback');
+  for (const address of others) {
+    const ended = await new Promise<string>((resolve) => {
+      const socket = connect(port() as number, address);
+      socket.setTimeout(2000, () => { socket.destroy(); resolve('no answer'); });
+      socket.on('connect', () => { socket.destroy(); resolve('open'); });
+      socket.on('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? error.message));
+    });
+    assert.equal(ended, 'ECONNREFUSED', address);
+  }
 });
 
 test('a change to a chamber file is picked up without starting again by hand', async () => {
@@ -200,7 +218,7 @@ test('a change to Atrium\'s own source starts Atrium again', async () => {
   const from = dev.lines.length;
   await appendFile(join(host, 'atrium', 'src', 'api.ts'), '// changed\n');
   const at = await printed(startingAgain('api.ts'), from);
-  await printed(/^listening on port \d+$/, at);
+  await printed(/^listening on \S+ port \d+$/, at);
   await answers('200 sixth local 7200000');
 });
 
@@ -311,7 +329,7 @@ test('with no ATRIUM_PORT, atrium dev takes a free port and keeps it when a chan
   const from = dev.lines.length;
   await writeFile(source, chamber('same port'));
   await answers('200 same port local 7200000');
-  await printed(/^listening on port \d+$/, from);
+  await printed(/^listening on \S+ port \d+$/, from);
   assert.equal(port(), first);
   assert.notEqual(first, 80);
   dev.child.kill('SIGTERM');

@@ -206,19 +206,23 @@ A chamber's module is imported once per process: state it keeps at module level 
 across a `close` and a new start in the same process, as in the tests. The command
 starts once per process.
 
-**Atrium's own settings,** from the environment, under Deno Atrium's names:
+**Atrium's own settings,** from the environment, under Deno Atrium's names
+(`ATRIUM_ADDRESS` and `ATRIUM_DATA` are new here):
 
 | Variable | Default | What it is |
 | --- | --- | --- |
 | `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
 | `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on; `0` picks a free one at every start |
+| `ATRIUM_ADDRESS` | `127.0.0.1` | the IP address of the one interface Atrium listens on (task 12). By default that is the loopback, under `atrium` and `atrium dev` alike: only this machine reaches a chamber. `0.0.0.0` is every IPv4 interface, `::` every interface; a name, `localhost` included, stops the start |
 | `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
 whether the chamber sees `https`; only `https` counts. Over Atrium's own TLS the chamber
 always sees `https`. The `Host` header names the chamber; `X-Forwarded-Host` is not read,
-so the proxy has to pass `Host` through.
+so the proxy has to pass `Host` through. A proxy on the same machine reaches Atrium on
+the loopback; one on another machine, or a server where Atrium holds the certificate
+itself, needs `ATRIUM_ADDRESS` set.
 
 **`atrium dev`** (task 05). A chamber runs under Atrium everywhere, including on the
 machine it is written on, and always as a member of a host; there is no mode in which a
@@ -245,7 +249,9 @@ own start, kept running while the chambers are written:
 - Ctrl-C stops the chambers and then Atrium, as for `atrium`; a second one ends a stop
   that hangs. One that arrives while a change is replacing the chambers lets their stop
   finish and starts nothing;
-- the user is the stand-in. Until the login of task 07 that is so for `atrium` too.
+- the user is the stand-in. Until the login of task 07 that is so for `atrium` too,
+  which is why both listen on the loopback unless `ATRIUM_ADDRESS` says otherwise: a
+  chamber open to the network would be open to anyone on it, as the stand-in.
 
 **Developing a chamber.** On that machine the host's `pnpm-workspace.yaml` names the
 checkouts the work is done in, such as `../dev/Dentro`. A chamber has no install and no

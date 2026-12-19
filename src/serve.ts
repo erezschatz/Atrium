@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import type { AddressInfo } from 'node:net';
+import { isIP, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { mountChambers, readHost, type MountedChamber } from './chambers.ts';
 import { assignHostnames, hostnamesOf } from './hostnames.ts';
@@ -12,9 +12,15 @@ import { servicesFor, standInUser, startChambers, stopChambers } from './runtime
 // certificate, or over plain HTTP behind a proxy, and hands each request to the
 // chamber whose hostname it names.
 
+// Where Atrium listens unless it is told otherwise: this machine alone. A chamber
+// is reachable from the network only where someone has said so.
+export const loopback = '127.0.0.1';
+
 export type ServeOptions = {
   domain: string;
   port: number;
+  // The address of the interface to listen on; default the loopback.
+  address?: string;
   tls?: { cert: string; key: string };
   // Where each chamber's data folder is made; default <host>/data.
   dataRoot?: string;
@@ -38,8 +44,14 @@ export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOpt
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error(`ATRIUM_PORT is not a port: ${env.ATRIUM_PORT}`);
   }
+  const address = env.ATRIUM_ADDRESS === undefined || env.ATRIUM_ADDRESS === '' ? loopback : env.ATRIUM_ADDRESS;
+  // A name would be looked up at every start and could come to mean another
+  // interface; an address says which one.
+  if (isIP(address) === 0) {
+    throw new Error(`ATRIUM_ADDRESS is not an IP address: ${address}`);
+  }
   const dataRoot = env.ATRIUM_DATA === undefined || env.ATRIUM_DATA === '' ? undefined : resolve(env.ATRIUM_DATA);
-  return { domain, port, tls, dataRoot, env };
+  return { domain, port, address, tls, dataRoot, env };
 };
 
 const notFound = (hostname: string): Response =>
@@ -112,6 +124,7 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
 export type RunningAtrium = {
   chambers: { name: string; dir: string; hostname: string }[];
   scheme: 'http' | 'https';
+  address: string;
   port: number;
   close: () => Promise<void>;
 };
@@ -136,7 +149,7 @@ export const startAtrium = async (hostRoot: string, options: ServeOptions): Prom
   try {
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
-      server.listen(options.port, () => {
+      server.listen(options.port, options.address ?? loopback, () => {
         server.off('error', reject);
         resolve();
       });
@@ -149,6 +162,7 @@ export const startAtrium = async (hostRoot: string, options: ServeOptions): Prom
   return {
     chambers: [...routes].map(([hostname, chamber]) => ({ name: chamber.name, dir: chamber.dir, hostname })),
     scheme: options.tls ? 'https' : 'http',
+    address: (server.address() as AddressInfo).address,
     port: (server.address() as AddressInfo).port,
     // No new request reaches a chamber once closing begins, and a chamber's stop
     // comes after every request already given to a chamber has been answered,

@@ -33,7 +33,7 @@ const startIn = (host: string): Promise<{ child: ChildProcess; lines: string[]; 
       pending = complete.pop() ?? '';
       for (const line of complete) {
         lines.push(line);
-        const listening = /^listening on port (\d+)$/.exec(line);
+        const listening = /^listening on \S+ port (\d+)$/.exec(line);
         if (listening) resolve({ child, lines, port: Number(listening[1]) });
       }
     });
@@ -64,7 +64,7 @@ test('run in a host, the installed command serves each chamber on its hostname',
   assert.deepEqual(lines, [
     `mounted chamber-a from ${a} at http://chamber-a.test.local:${port}/`,
     `mounted chamber-b from ${b} at http://chamber-b.test.local:${port}/`,
-    `listening on port ${port}`,
+    `listening on 127.0.0.1 port ${port}`,
   ]);
   assert.equal(await get(port, 'chamber-a.test.local'), '200 chamber-a answering');
   assert.equal(await get(port, 'chamber-b.test.local'), '200 chamber-b answering');
@@ -75,7 +75,7 @@ test('run in a host with no chambers, the command says so and still listens', as
   const { lines, port } = await startIn(await makeHost([]));
   assert.deepEqual(lines, [
     'No chambers: no dependency of this folder has an "atrium" field.',
-    `listening on port ${port}`,
+    `listening on 127.0.0.1 port ${port}`,
   ]);
 });
 
@@ -95,7 +95,15 @@ test('a port already in use stops the command with a line saying so', async () =
   const { port } = await startIn(host);
   const result = spawnSync(commandIn(host), [], { cwd: host, env: { ...env, ATRIUM_PORT: String(port) }, encoding: 'utf8' });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, new RegExp(`^atrium: listen EADDRINUSE: address already in use :::${port}\\n`));
+  assert.match(result.stderr, new RegExp(`^atrium: listen EADDRINUSE: address already in use 127\\.0\\.0\\.1:${port}\\n`));
+});
+
+test('an ATRIUM_ADDRESS that is no address stops the command with a line naming it', async () => {
+  const host = await makeHost([]);
+  const result = spawnSync(commandIn(host), [], { cwd: host, env: { ...env, ATRIUM_ADDRESS: 'everywhere' }, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.equal(result.stderr, 'atrium: ATRIUM_ADDRESS is not an IP address: everywhere\n');
 });
 
 test('stopped with a signal, the command runs each chamber\'s stop and exits 0', async () => {

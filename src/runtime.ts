@@ -7,7 +7,7 @@ import type { MountedChamber } from './chambers.ts';
 // data folder, its start and stop, and who is making a request.
 
 // Atrium's own settings; never part of a chamber's config, whatever its name.
-const atriumSettings = new Set(['ATRIUM_DOMAIN', 'ATRIUM_PORT', 'ATRIUM_DATA', 'CERT_PATH', 'KEY_PATH']);
+const atriumSettings = new Set(['ATRIUM_DOMAIN', 'ATRIUM_PORT', 'ATRIUM_ADDRESS', 'ATRIUM_DATA', 'CERT_PATH', 'KEY_PATH']);
 
 // A chamber's short name, as its default hostname uses it: @scope/name is name.
 export const shortNameOf = (packageName: string): string => packageName.split('/').pop() ?? packageName;

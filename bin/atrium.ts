@@ -80,4 +80,4 @@ const port = atrium.port === (atrium.scheme === 'https' ? 443 : 80) ? '' : `:${a
 for (const chamber of atrium.chambers) {
   console.log(`mounted ${chamber.name} from ${chamber.dir} at ${atrium.scheme}://${chamber.hostname}${port}/`);
 }
-console.log(`listening on port ${atrium.port}`);
+console.log(`listening on ${atrium.address} port ${atrium.port}`);

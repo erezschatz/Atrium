@@ -5,7 +5,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { connect } from 'node:net';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readServeOptions, startAtrium, type RunningAtrium } from './serve.ts';
 import { makeHost, removeHosts } from './test-host.ts';
@@ -240,17 +240,54 @@ test('given a certificate and key, Atrium serves HTTPS, and the chamber sees htt
 });
 
 test('Atrium\'s settings come from the environment, with defaults', async () => {
-  assert.deepEqual(await readServeOptions({}), { domain: 'localhost', port: 80, tls: undefined, dataRoot: undefined, env: {} });
+  assert.deepEqual(await readServeOptions({}), { domain: 'localhost', port: 80, address: '127.0.0.1', tls: undefined, dataRoot: undefined, env: {} });
   const env = { ATRIUM_DOMAIN: 'Example.NET', ATRIUM_PORT: '8443', ATRIUM_DATA: 'some/data' };
   assert.deepEqual(await readServeOptions(env), {
     // A relative data folder is taken from where Atrium is started.
-    domain: 'example.net', port: 8443, tls: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
+    domain: 'example.net', port: 8443, address: '127.0.0.1', tls: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
   });
   const withTls = await readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: join(certDir, 'key.pem') });
   assert.equal(withTls.port, 443);
   assert.match(withTls.tls?.cert ?? '', /BEGIN CERTIFICATE/);
   await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem') }), /set together or not at all/);
   await assert.rejects(readServeOptions({ ATRIUM_PORT: 'eighty' }), /ATRIUM_PORT is not a port: eighty/);
+  assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '0.0.0.0' })).address, '0.0.0.0');
+  assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '' })).address, '127.0.0.1');
+  // A name is not an address, `localhost` included.
+  await assert.rejects(readServeOptions({ ATRIUM_ADDRESS: 'localhost' }), /ATRIUM_ADDRESS is not an IP address: localhost/);
+  await assert.rejects(readServeOptions({ ATRIUM_ADDRESS: '10.0.0' }), /ATRIUM_ADDRESS is not an IP address: 10\.0\.0/);
+});
+
+// How a connection to this address and port ends: 'open' if something accepts it.
+const reach = (address: string, port: number): Promise<string> =>
+  new Promise((resolve) => {
+    const socket = connect(port, address);
+    socket.setTimeout(2000, () => { socket.destroy(); resolve('no answer'); });
+    socket.on('connect', () => { socket.destroy(); resolve('open'); });
+    socket.on('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? error.message));
+  });
+
+// The machine's addresses on its networks, the loopback left out.
+const networkAddresses = (): string[] =>
+  Object.values(networkInterfaces()).flat()
+    .filter((entry) => entry !== undefined && !entry.internal && entry.family === 'IPv4')
+    .map((entry) => entry!.address);
+
+test('with no address given, Atrium listens on the loopback and on no other address of the machine', async (t) => {
+  const atrium = await start({ domain: 'test.local', port: 0 });
+  assert.equal(atrium.address, '127.0.0.1');
+  assert.equal((await ask(atrium.port, 'alpha.test.local')).status, 200);
+  assert.equal(await reach('::1', atrium.port), 'ECONNREFUSED');
+  const others = networkAddresses();
+  if (others.length === 0) t.diagnostic('this machine has no network address; only ::1 was tried');
+  for (const address of others) assert.equal(await reach(address, atrium.port), 'ECONNREFUSED', address);
+});
+
+test('the address Atrium listens on is ATRIUM_ADDRESS, and it listens on that one alone', async () => {
+  const atrium = await start({ ...await readServeOptions({ ATRIUM_ADDRESS: '::1', ATRIUM_PORT: '0' }), domain: 'test.local' });
+  assert.equal(atrium.address, '::1');
+  assert.equal(await reach('::1', atrium.port), 'open');
+  assert.equal(await reach('127.0.0.1', atrium.port), 'ECONNREFUSED');
 });
 
 // Sends raw bytes on one connection and collects everything the server sends
