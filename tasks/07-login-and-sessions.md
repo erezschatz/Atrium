@@ -10,6 +10,14 @@ chambers on unrelated domains are public, how public assets pass, and whether a
 session-check script is injected into pages. The old
 repository's open tasks 06, 07, 08, 13 and 14 are the known complaints about that area.
 
+To be tried before anything is built on it (from the review of 2026-12-19,
+`tasks/12-who-can-reach-atrium.md`): whether a browser accepts one session cookie for
+every chamber when the domain is `localhost`, the default, and the address carries a
+port. Deno Atrium set its cookie on `.ATRIUM_DOMAIN`; a browser may refuse a cookie
+whose domain is a single label, and the maintainer's box below is checked on
+`*.localhost` hostnames. What the browsers on the Mac do is written in this file's
+record, and the cookie's scope is a decision.
+
 **Promise** — I log in once and every app under Atrium knows it is me. An app that should
 be public can be.
 

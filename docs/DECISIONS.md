@@ -738,3 +738,15 @@ and one typed line gives it. A helper would be the first thing a chamber imports
 Atrium at run time, where the spec has it import types only.
 
 Source: [tasks/06-dentro-as-a-chamber.md](../tasks/06-dentro-as-a-chamber.md)
+
+## D48 · 2026-12-19 · The review's tasks are done before the login
+
+**Decision** — Tasks 12 to 17 are taken before task 07, starting with 12. Tasks 07 to 10
+follow them in their own order.
+**Rejected** — File-name order, which puts them after the final run of task 10. Taking
+only task 12 first and the rest after the login.
+**Why** — The maintainer, in the chat on 2026-12-19, after reading the review. The login
+is built on the server, the lifecycle and the request conversion these tasks correct,
+and the final run closes the phase, so nothing found before it may come after it.
+
+Source: [tasks/12-who-can-reach-atrium.md](../tasks/12-who-can-reach-atrium.md)
