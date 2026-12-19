@@ -348,3 +348,70 @@ login row; task 07 spoke of "the three open rows" and no box covered the fourth.
 - [x] the three open rows → still covered by that box
 
 **Not asked** — any change to task 07's other boxes.
+
+## What was done · 2026-12-19 · the Unities 0.8.4
+
+A re-run of the `unities` plugin, 0.8.4 (runbook dated 2026-12-19), over the 0.8.0
+install. Copied from the plugin byte for byte: `docs/UNITIES.md`,
+`.claude/hooks/check-unit.mjs`, `.claude/hooks/check-unit.test.mjs` and
+`.claude/hooks/unities.manifest.json`. The two compilers in `scripts/` were already
+equal to the 0.8.4 files and are unchanged.
+
+What the new version brings, and where it landed:
+
+- **The gate before a first commit.** `check-unit.mjs` measures a repository with no
+  `HEAD` from the empty tree instead of throwing. This is the fault the first record above
+  found ("`git diff --name-only HEAD` exits 128 and the script throws"), now fixed in the
+  plugin rather than here.
+- **A fix is read too.** In `CLAUDE.md`, the *Unities* paragraph gains the sentences of
+  Appendix E that it lacked, after the one that ends "`Reviewed by:` line": a fix goes to a
+  new reader, a review box is ticked only on a reader's finding after the fix, nothing is
+  committed before a clean reading unless the maintainer orders it, and after the third
+  unclean reading of fixes the maintainer rules. `<who>` is filled with "the maintainer".
+  The design reader's two sentences are not added, since `designReader` is `false` (D2).
+- **A record states roles.** The same paragraph gains the sentence that a record refers
+  to a person by the role they hold, before "The developer's side of all this". This
+  repository already did so (task 11); the sentence makes it standing.
+- Nothing in the paragraph was reworded by the new version, so nothing was replaced; the
+  repository's own wording (`pnpm`, the type check and tests run by the agent, "the
+  maintainer") stays.
+- `tasks/_template.md` asks for "by whom (their role here)", as Appendix D now does.
+  `tasks/README.md` and `docs/reviewer.md` already equal Appendix D and G and are
+  unchanged.
+- `docs/working-on-a-task.md` gains, in *Finishing*, the line on roles and, in *A review
+  round*, a paragraph on fixes being read again, and its checklist says so; 4.8 asks the
+  guide to cover the first, and the second keeps the guide in step with `CLAUDE.md`.
+- `docs/SETUP.md` names 0.8.4 and its date.
+- The hand-written heads of `docs/DECISIONS.md` and `docs/PLAN.md` were read against the
+  new version; no sentence in them is made wrong, and they are unchanged.
+
+No decision was taken: nothing here chose between alternatives.
+
+**Checks.** Run by Claude on the Mac with Node 26.15.0.
+
+- `pnpm run test:hooks`: 125 tests, 124 pass, 0 fail, 1 skipped.
+- `node .claude/hooks/check-unit.mjs --branch HEAD`, run before this record was written:
+  exit 0, no output. On the staged scene before the reader it exits 2, naming only the
+  missing `Reviewed by:` line, as `--staged` does.
+- `node scripts/compile-record.mjs --check` on the staged scene: exit 0, no output; the
+  compiled record did not change.
+- `node .claude/hooks/check-unit.mjs --staged`, before the reader: exit 2, naming only the
+  missing `Reviewed by:` line.
+- `pnpm test` and `pnpm run typecheck` were not run: nothing in `src/` or `bin/` changed.
+
+Reviewed by: two read-only Claude subagents (`unities:validator`) that had not seen the work, carrying out `docs/reviewer.md` against the staged diff. The first found one item, the `--branch HEAD` line below; the second, new to the work and the fix, found the scene clean and both boxes of that item to hold.
+
+## Review · 2026-12-19
+
+### The record reported `--branch HEAD` as silent without saying when
+
+**Found** — The first reader of the 0.8.4 re-run ran `check-unit.mjs --branch HEAD` on the
+staged scene and got exit 2 (the missing `Reviewed by:` line), where the *Checks* said
+"exit 0, no output" without saying that run came before the record was written.
+
+**Done when**
+
+- [x] the `--branch HEAD` line in *Checks* → says it was run before the record was written, and what it prints on the staged scene before `Reviewed by:` is added
+- [x] the other *Checks* lines (`test:hooks`, `compile-record.mjs --check`, `--staged`, `pnpm test` and `typecheck` not run) → unchanged
+
+**Not asked** — any change to the planted files, to `CLAUDE.md`, or to the other sections of the record.

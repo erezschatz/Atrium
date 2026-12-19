@@ -54,6 +54,9 @@ In the same commit as the code:
    reading the code or by a command whose output is reported is ticked by Claude. The maintainer is
    handed only the boxes that can only be checked by running Atrium, each with what to do
    and what should be seen.
+
+   A record refers to people by the role they hold in the case (the maintainer, the
+   reviewer, a user), never by a name; if it is not clear which role someone holds, ask.
 5. Compile the record, then commit:
 
        pnpm run record          # or: node scripts/compile-record.mjs
@@ -91,10 +94,17 @@ before it is built; what *Not asked* names is not built without asking. After th
 item, read the whole diff of the round once for what the fixes added or broke. The answer
 is a further `## What was done` section.
 
+A fix is read too. After answering what a reader found, the staged scene goes to a new
+reader, and a review box is ticked only when a reader that read the fix found it to
+hold. Nothing is committed before a reading of the scene as it stands comes back clean,
+unless the maintainer orders it after being told what no reader has seen. If the third
+reading of fixes (the scene's fourth) is still not clean, the fixing stops and the
+maintainer rules on what is left (`docs/UNITIES.md`, Appendix G, *A fix is read too*).
+
 ## 6. Checklist
 
 - [ ] task file exists; context untouched
 - [ ] code, test, doc line, and `## Decisions` for any choice — in one commit
 - [ ] boxes Claude could check are ticked; the rest handed to the maintainer with what to do and see
-- [ ] `## What was done` last, ending in `Reviewed by:`
+- [ ] `## What was done` last, ending in `Reviewed by:`; fixes read again until a reading is clean
 - [ ] record compiled, `docs/DECISIONS.md` / `docs/PLAN.md` staged

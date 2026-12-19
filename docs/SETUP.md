@@ -37,7 +37,7 @@ than `~/.bashrc`. Restart the app, or call `~/Library/pnpm/bin/pnpm`.
 
 ## The Unities tooling
 
-Planted from the `unities` plugin, version 0.8.0 (runbook dated 2026-12-07):
+Planted from the `unities` plugin, version 0.8.4 (runbook dated 2026-12-19):
 `docs/UNITIES.md`, `.claude/hooks/check-unit.mjs` and its tests,
 `.claude/hooks/unities.manifest.json`, `scripts/compile-record.mjs`,
 `scripts/compile-changelog.mjs`; and, cut from the runbook, `tasks/README.md`,

@@ -2,7 +2,7 @@
 
 ## Context
 
-<what was asked, by whom, from where; date of arrival>
+<what was asked, by whom (their role here), from where; date of arrival>
 
 **Promise** — <what the user gets, in the user's words; never implementation>
 

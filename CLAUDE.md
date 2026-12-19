@@ -69,13 +69,24 @@ program, not when its wording is satisfied; whatever a fix needs beyond its item
 recorded as a decision before it is built. Before committing, give the staged diff and
 the task file to a reader that has not seen the work — a read-only subagent, never
 yourself — to carry out `docs/reviewer.md`; write what it finds into the task file and
-its name on the record's `Reviewed by:` line. The agent runs the type check and the tests
+its name on the record's `Reviewed by:` line. A fix is a change and is read like one:
+after answering what a reader found, give the staged diff to a new reader, and tick a
+review box only when a reader that read the fix found it to hold, never on your own
+reading. Do not commit, or offer to, before a reading of the scene as it stands comes
+back clean, and never with a review box open or ticked unread, unless the maintainer orders it
+after you said what no reader has seen. If the third reading of fixes, the scene's
+fourth, is still not clean, stop fixing: tell the maintainer what each round found and whether you take what is
+left for a fault, a case that will not happen or a matter of wording, and let them rule
+(`docs/UNITIES.md`, Appendix G, *A fix is read too*). The agent runs the type check and the tests
 itself and reports what they printed; that run is the check, and nobody repeats it. It
 does not claim a feature works where it runs; the maintainer does. A box you checked by
 reading the code or by a command whose output you report, or a review box the reader
 found to hold, you tick; do not ask anyone to tick it for you. A box that can only be
 checked by running the program you leave open and hand to the maintainer, those boxes alone, each
-with what to do and what should be seen. The developer's side of all this is
+with what to do and what should be seen. In a task file, a box, a comment or a commit
+message, refer to a person by the role they hold in the case (the developer, the
+reviewer, the project owner, the client, a user), as this repository calls that role; if
+you cannot tell which role someone holds here, ask. The developer's side of all this is
 `docs/working-on-a-task.md`.
 
 ## Division of labour
