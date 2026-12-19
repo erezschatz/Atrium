@@ -63,7 +63,15 @@ const startDev = (withEnv: NodeJS.ProcessEnv = env): Dev => {
 before(async () => {
   host = await makeHost([
     { name: 'notes', dependencies: { ms: '2.1.3' }, source: chamber('first') },
-    { name: 'other', dependencies: {}, source: "export default { fetch: () => new Response('other') };\n" },
+    // On /forever its answer never ends, as an event stream's does not.
+    { name: 'other', dependencies: {}, source: `let timer: NodeJS.Timeout | undefined;
+export default {
+  fetch: (request: Request) => new URL(request.url).pathname !== '/forever' ? new Response('other') : new Response(new ReadableStream({
+    start(controller) { timer = setInterval(() => controller.enqueue(new TextEncoder().encode('tick\\n')), 50); },
+    cancel() { clearInterval(timer); },
+  })),
+};
+` },
   ]);
   source = join(host, 'chambers', 'notes', 'chamber.ts');
   dev = startDev();
@@ -160,6 +168,33 @@ test('a change to a chamber file is picked up without starting again by hand', a
   await printed(startingAgain('chamber.ts'), from);
   // The chamber that was replaced had its stop called.
   assert.equal(await readFile(join(host, 'data', 'notes', 'stopped'), 'utf8'), 'first');
+});
+
+test('a change starts Atrium again though a response that never ends is still open, after the chambers have stopped', async () => {
+  await answers('200 second local 7200000');
+  const marker = join(host, 'data', 'notes', 'stopped');
+  await rm(marker, { force: true });
+  const socket = connect(port() as number, '127.0.0.1');
+  let received = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (chunk: string) => { received += chunk; });
+  socket.on('error', () => {});
+  socket.write('GET /forever HTTP/1.1\r\nHost: other.test.local\r\n\r\n');
+  try {
+    for (let tries = 0; tries < 100 && !received.includes('tick'); tries += 1) await pause(20);
+    assert.match(received, /tick/);
+    const from = dev.lines.length;
+    await writeFile(source, chamber('third'));
+    await answers('200 third local 7200000');
+    const cut = await printed(/^atrium: 1 request\(s\) not answered after 1 s; their connections are cut$/, from);
+    const listening = await printed(/^listening on \S+ port \d+$/, from);
+    assert.ok(cut < listening);
+    // The replaced chamber's stop ran, and had finished before the new start answered.
+    assert.equal(await readFile(marker, 'utf8'), 'second');
+  } finally {
+    // Left open, this connection would hold a stop that has no limit, and the run with it.
+    socket.destroy();
+  }
 });
 
 test('a chamber file that does not parse stops Atrium, and the next change starts it again', async () => {
@@ -339,6 +374,9 @@ test('with no ATRIUM_PORT, atrium dev takes a free port and keeps it when a chan
 test('the port of atrium dev is ATRIUM_PORT when that is set, and otherwise one the system gives', async () => {
   assert.equal(devEnv({}, 51234).ATRIUM_PORT, '51234');
   assert.equal(devEnv({ ATRIUM_PORT: '8443' }, 51234).ATRIUM_PORT, '8443');
+  // Under atrium dev a stop waits one second for open responses, unless told otherwise.
+  assert.equal(devEnv({}, 51234).ATRIUM_STOP_WAIT, '1');
+  assert.equal(devEnv({ ATRIUM_STOP_WAIT: '30' }, 51234).ATRIUM_STOP_WAIT, '30');
   const port = await freePort();
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
 });

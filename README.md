@@ -28,7 +28,7 @@ Atrium is started from a *host*: a folder whose `package.json` lists `atrium` an
 chambers as workspace dependencies, and whose `pnpm-workspace.yaml` points at their
 folders. In it, `pnpm install` and then `pnpm exec atrium`, which serves each chamber on
 `<name>.<ATRIUM_DOMAIN>`. The layout: [docs/SPEC.md](docs/SPEC.md), *What a chamber is*;
-the settings (`ATRIUM_DOMAIN`, `ATRIUM_PORT`, `ATRIUM_ADDRESS`, `CERT_PATH`, `KEY_PATH`, `ATRIUM_DATA`)
+the settings (`ATRIUM_DOMAIN`, `ATRIUM_PORT`, `ATRIUM_ADDRESS`, `CERT_PATH`, `KEY_PATH`, `ATRIUM_DATA`, `ATRIUM_STOP_WAIT`)
 and the API a chamber is written against (`import type { Chamber } from 'atrium'`):
 *What Atrium gives a chamber*. Atrium answers this machine only unless `ATRIUM_ADDRESS`
 names another of its addresses. Ctrl-C stops every chamber and then Atrium.

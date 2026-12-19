@@ -22,6 +22,9 @@ export type ServeOptions = {
   // The address of the interface to listen on; default the loopback.
   address?: string;
   tls?: { cert: string; key: string };
+  // How long a stop waits for requests not yet answered before it cuts their
+  // connections, in milliseconds; with none given it waits for all of them.
+  stopWaitMs?: number;
   // Where each chamber's data folder is made; default <host>/data.
   dataRoot?: string;
   // Where chambers' settings are read from; default none.
@@ -50,8 +53,14 @@ export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOpt
   if (isIP(address) === 0) {
     throw new Error(`ATRIUM_ADDRESS is not an IP address: ${address}`);
   }
+  // Number() takes a value of only spaces for 0, which would cut at once.
+  const stopWait = (env.ATRIUM_STOP_WAIT ?? '').trim() === '' ? undefined : Number(env.ATRIUM_STOP_WAIT);
+  if (stopWait !== undefined && !(stopWait >= 0 && stopWait <= 3600)) {
+    throw new Error(`ATRIUM_STOP_WAIT is not a number of seconds: ${env.ATRIUM_STOP_WAIT}`);
+  }
+  const stopWaitMs = stopWait === undefined ? undefined : Math.round(stopWait * 1000);
   const dataRoot = env.ATRIUM_DATA === undefined || env.ATRIUM_DATA === '' ? undefined : resolve(env.ATRIUM_DATA);
-  return { domain, port, address, tls, dataRoot, env };
+  return { domain, port, address, tls, stopWaitMs, dataRoot, env };
 };
 
 const notFound = (hostname: string): Response =>
@@ -84,6 +93,20 @@ const shuttingDown = (): Response =>
     status: 503,
     headers: { 'content-type': 'text/plain; charset=utf-8', connection: 'close' },
   });
+
+// After a stop has cut the connections of requests it waited long enough for,
+// the time their handlers get to notice: a chamber's body stream is cancelled
+// by the cut, and that should reach the chamber before its stop does.
+const afterCutMs = 100;
+
+// Whether `work` settled within `ms`.
+const settledWithin = async (work: Promise<unknown>, ms: number): Promise<boolean> => {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  const settled = await Promise.race([work.then(() => true as const), late]);
+  clearTimeout(timer);
+  return settled;
+};
 
 // What closing needs to know: whether it has begun, and the requests not yet
 // answered, which a chamber's stop must wait for.
@@ -166,8 +189,10 @@ export const startAtrium = async (hostRoot: string, options: ServeOptions): Prom
     port: (server.address() as AddressInfo).port,
     // No new request reaches a chamber once closing begins, and a chamber's stop
     // comes after every request already given to a chamber has been answered,
-    // its body sent. A response that never ends holds the close; the command's
-    // second signal is the way out of that.
+    // its body sent. With no limit given, a response that never ends holds the
+    // close, and the command's second signal is the way out of that. With one,
+    // the connections of the requests still unanswered when it has passed are
+    // cut, and a chamber that never answers is no longer waited for.
     close: () => {
       closing ??= (async () => {
         traffic.closing = true;
@@ -176,8 +201,17 @@ export const startAtrium = async (hostRoot: string, options: ServeOptions): Prom
         });
         server.closeIdleConnections();
         try {
-          await Promise.all(traffic.pending);
-          server.closeAllConnections();
+          const answered = Promise.all(traffic.pending);
+          if (options.stopWaitMs === undefined) {
+            await answered;
+            server.closeAllConnections();
+          } else if (await settledWithin(answered, options.stopWaitMs)) {
+            server.closeAllConnections();
+          } else {
+            console.error(`atrium: ${traffic.pending.size} request(s) not answered after ${options.stopWaitMs / 1000} s; their connections are cut`);
+            server.closeAllConnections();
+            await settledWithin(answered, afterCutMs);
+          }
           await closed;
         } finally {
           await stopChambers(mounted);

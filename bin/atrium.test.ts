@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request } from 'node:http';
+import { connect } from 'node:net';
 import { readFile, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeHost, removeHosts } from '../src/test-host.ts';
@@ -20,9 +21,9 @@ const commandIn = (host: string): string => join(host, 'node_modules', '.bin', '
 const env = { ...process.env, ATRIUM_DOMAIN: 'test.local', ATRIUM_PORT: '0' };
 
 // Starts the command and collects what it prints until it says it is listening.
-const startIn = (host: string): Promise<{ child: ChildProcess; lines: string[]; port: number }> =>
+const startIn = (host: string, more: NodeJS.ProcessEnv = {}): Promise<{ child: ChildProcess; lines: string[]; port: number }> =>
   new Promise((resolve, reject) => {
-    const child = spawn(commandIn(host), [], { cwd: host, env });
+    const child = spawn(commandIn(host), [], { cwd: host, env: { ...env, ...more } });
     started.push(child);
     const lines: string[] = [];
     let pending = '';
@@ -185,3 +186,65 @@ test('a second signal while the chambers stop ends the command at once, saying s
   assert.equal(existsSync(join(host, 'data', 'chamber-a', 'stopped')), false);
 });
 
+
+// Answers with a body that never ends, as an event stream does, and leaves a
+// file when its stop runs.
+const streaming = `import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+let dir = '';
+let timer: NodeJS.Timeout | undefined;
+export default {
+  start(atrium: { dataDir: string }) { dir = atrium.dataDir; },
+  async stop() { await writeFile(join(dir, 'stopped'), 'yes'); },
+  fetch: () => new Response(new ReadableStream({
+    start(controller) { timer = setInterval(() => controller.enqueue(new TextEncoder().encode('tick\\n')), 50); },
+    cancel() { clearInterval(timer); },
+  })),
+};
+`;
+
+// The command with one client reading a response that never ends, and what it
+// has printed on stderr.
+const withOpenResponse = async (more: NodeJS.ProcessEnv) => {
+  const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: streaming }]);
+  const { child, port } = await startIn(host, more);
+  const printed = { stderr: '' };
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk: string) => { printed.stderr += chunk; });
+  const socket = connect(port, '127.0.0.1');
+  let received = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (chunk: string) => { received += chunk; });
+  socket.on('error', () => {});
+  socket.write('GET / HTTP/1.1\r\nHost: chamber-a.test.local\r\n\r\n');
+  while (!received.includes('tick')) await new Promise((resolve) => setTimeout(resolve, 20));
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+  return { child, exited, printed, socket, marker: join(host, 'data', 'chamber-a', 'stopped') };
+};
+
+test('with no ATRIUM_STOP_WAIT, a response that never ends holds the stop until a second signal', async () => {
+  const { child, exited, printed, socket, marker } = await withOpenResponse({});
+  try {
+    child.kill('SIGTERM');
+    const sooner = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve('still stopping'), 1500))]);
+    assert.equal(sooner, 'still stopping');
+    assert.equal(existsSync(marker), false);
+    child.kill('SIGTERM');
+    assert.equal(await exited, 1);
+    assert.equal(printed.stderr, 'atrium: stopped before every chamber had stopped\n');
+  } finally {
+    socket.destroy();
+  }
+});
+
+test('with ATRIUM_STOP_WAIT, the command cuts a response that never ends after that long, stops the chambers and exits 0', async () => {
+  const { child, exited, printed, socket, marker } = await withOpenResponse({ ATRIUM_STOP_WAIT: '0.5' });
+  try {
+    child.kill('SIGTERM');
+    assert.equal(await exited, 0);
+    assert.equal(await readFile(marker, 'utf8'), 'yes');
+    assert.match(printed.stderr, /^atrium: 1 request\(s\) not answered after 0\.5 s; their connections are cut\n/);
+  } finally {
+    socket.destroy();
+  }
+});

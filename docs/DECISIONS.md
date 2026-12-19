@@ -787,3 +787,49 @@ uses the other address. The line says the address because where Atrium listens i
 something a person may have set wrong.
 
 Source: [tasks/12-who-can-reach-atrium.md](../tasks/12-who-can-reach-atrium.md)
+
+## D51 · 2026-12-19 · Under `atrium dev` a stop waits one second for open responses, then cuts them
+
+**Decision** — A stop may have a limit: `ATRIUM_STOP_WAIT`, in seconds, read from the
+environment like Atrium's other settings and never part of a chamber's `config`. Unset,
+a stop waits for every request already given to a chamber to be answered, as task 04
+decided, and a second signal is the way out. `atrium dev` sets it to `1` for the Atrium
+it starts, unless it is set already; so a save, and Ctrl-C, wait one second and then cut
+what is still open. This narrows D37 (task 04, "Chambers start before Atrium listens and
+stop after it closes"), which rejected a drain timeout: that rejection now holds only
+while the variable is unset. Plain `atrium` with `ATRIUM_STOP_WAIT=5` cuts what is open
+after five seconds, stops the chambers and exits 0. The rest of D37 stands.
+**Rejected** — A limit for the plain command by default (10 seconds), which would
+supersede D37's rejection outright. Cutting every connection at once under
+`atrium dev`, with no wait: a request a chamber is still working on could then finish
+after that chamber's `stop`. Handing the limit to the Atrium that `atrium dev` starts by
+something the plain command does not read for itself, an argument or a variable not in
+the spec, so that the plain command could never be given one.
+**Why** — The maintainer chose it on 2026-12-19, from the three Claude offered. A change
+has no second signal, so under `atrium dev` a response that never ends held the restart
+for good. One second lets an ordinary request finish, which keeps "no request after
+`stop`" for everything but what is cut. The plain command is left as decided: what stops
+Atrium on the server, and how long that waits, is phase 2's to know. A setting is how
+the limit reaches the Atrium that `atrium dev` starts, as `ATRIUM_PORT` does, and it
+leaves the server able to set one without a change here.
+
+Source: [tasks/13-a-response-that-never-ends.md](../tasks/13-a-response-that-never-ends.md)
+
+## D52 · 2026-12-19 · What the limit cuts, and what it leaves
+
+**Decision** — When the limit has passed with requests unanswered, Atrium prints
+`atrium: <n> request(s) not answered after <s> s; their connections are cut`, closes
+every connection, gives the cut requests 100 ms to finish, and then stops the chambers
+whether or not they have. A value that is not a number from 0 to 3600 stops the start
+with `ATRIUM_STOP_WAIT is not a number of seconds: <value>`; empty, or only spaces, counts
+as not set; `0` cuts at once.
+**Rejected** — Waiting, after the cut, until every cut request has finished: a chamber
+whose `fetch` never settles would hold the stop as the open response did. No wait after
+the cut at all: a chamber's body stream is cancelled by the cut a moment later, and its
+`cancel` would then arrive after its `stop`.
+**Why** — Claude's. With a limit, a stop has to end; a request still unanswered when it
+has passed, slow or never to be answered, is what the limit exists for, so it is the one
+case where a `stop` may run while a `fetch` is pending, and the spec says so. The 100 ms is not a setting: it only orders `cancel`
+before `stop` for a chamber that answers the cut at once, which the test shows.
+
+Source: [tasks/13-a-response-that-never-ends.md](../tasks/13-a-response-that-never-ends.md)

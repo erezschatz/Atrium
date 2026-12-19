@@ -31,9 +31,12 @@ export const freePort = (): Promise<number> =>
     });
   });
 
-// ATRIUM_PORT, when set, is used as it is.
+// ATRIUM_PORT, when set, is used as it is, and so is ATRIUM_STOP_WAIT. Left
+// unset, a stop under `atrium dev` waits one second for requests not yet
+// answered and then cuts them: a change has no second signal to end a wait for
+// a response that never ends, and a saved file should not wait on an open tab.
 export const devEnv = (env: NodeJS.ProcessEnv, port: number): NodeJS.ProcessEnv =>
-  ({ ...env, ATRIUM_PORT: env.ATRIUM_PORT ?? String(port) });
+  ({ ...env, ATRIUM_PORT: env.ATRIUM_PORT ?? String(port), ATRIUM_STOP_WAIT: env.ATRIUM_STOP_WAIT ?? '1' });
 
 // An install rewrites node_modules, and git writes into .git on a mere `git
 // status`; neither is a change to what runs.

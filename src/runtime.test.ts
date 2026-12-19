@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import { checkPrefixes, configOf, envPrefixOf } from './runtime.ts';
 import { startAtrium, type RunningAtrium } from './serve.ts';
@@ -108,6 +109,7 @@ test('a chamber reads the setting given to Atrium for it, and no other', () => {
     GREETING: 'not prefixed',
     ATRIUM_DOMAIN: 'example.net',
     ATRIUM_ADDRESS: '0.0.0.0',
+    ATRIUM_STOP_WAIT: '1',
   };
   assert.equal(envPrefixOf('notes'), 'NOTES_');
   assert.equal(envPrefixOf('@scope/my-app'), 'MY_APP_');
@@ -241,3 +243,79 @@ export default {
   assert.equal(await readFile(join(own, 'data', 'slow', 'log'), 'utf8'), 'start\nfetch begins\nfetch ends\nstop\n');
 });
 
+
+// A chamber that logs what happens to it. `/forever` answers with a body that
+// never ends, `/never` does not answer at all, anything else answers after 300 ms.
+const lingering = `import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+let dir = '';
+const log = (line: string) => appendFileSync(join(dir, 'log'), line + '\\n');
+export default {
+  start(atrium: { dataDir: string }) { dir = atrium.dataDir; log('start'); },
+  stop() { log('stop'); },
+  async fetch(request: Request) {
+    const path = new URL(request.url).pathname;
+    log('fetch ' + path);
+    if (path === '/never') return new Promise<Response>(() => {});
+    if (path === '/forever') {
+      let timer: NodeJS.Timeout | undefined;
+      return new Response(new ReadableStream({
+        start(controller) { timer = setInterval(() => controller.enqueue(new TextEncoder().encode('tick\\n')), 50); },
+        cancel() { clearInterval(timer); log('cancelled'); },
+      }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    log('answered');
+    return new Response('answered');
+  },
+};
+`;
+
+// Asks for a path on a connection of its own and gives what has arrived so far.
+const listen = async (port: number, path: string): Promise<{ text: () => string; end: () => void }> => {
+  const socket = connect(port, '127.0.0.1');
+  let text = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (chunk: string) => { text += chunk; });
+  socket.on('error', () => {});
+  socket.write(`GET ${path} HTTP/1.1\r\nHost: lingering.test.local\r\n\r\n`);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  return { text: () => text, end: () => socket.destroy() };
+};
+
+const startWithLimit = async (stopWaitMs: number): Promise<{ atrium: RunningAtrium; log: () => Promise<string> }> => {
+  const own = await makeHost([{ name: 'lingering', dependencies: {}, source: lingering }]);
+  const atrium = await startAtrium(own, { domain: 'test.local', port: 0, stopWaitMs });
+  running.push(atrium);
+  return { atrium, log: () => readFile(join(own, 'data', 'lingering', 'log'), 'utf8') };
+};
+
+test('given a limit, closing cuts a response that never ends, and the chamber hears of it before its stop', async () => {
+  const { atrium, log } = await startWithLimit(200);
+  const client = await listen(atrium.port, '/forever');
+  assert.match(client.text(), /tick/);
+  const began = Date.now();
+  await atrium.close();
+  assert.ok(Date.now() - began < 1500, `closing took ${Date.now() - began} ms`);
+  assert.equal(await log(), 'start\nfetch /forever\ncancelled\nstop\n');
+  client.end();
+});
+
+test('given a limit, a request answered within it is waited for as before', async () => {
+  const { atrium, log } = await startWithLimit(5000);
+  const answer = get(atrium.port, 'lingering.test.local');
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const began = Date.now();
+  await atrium.close();
+  assert.ok(Date.now() - began < 1500, `closing took ${Date.now() - began} ms`);
+  assert.equal(await answer, 'answered');
+  assert.equal(await log(), 'start\nfetch /\nanswered\nstop\n');
+});
+
+test('given a limit, a chamber that never answers is left after it, and its stop still runs', async () => {
+  const { atrium, log } = await startWithLimit(200);
+  const client = await listen(atrium.port, '/never');
+  await atrium.close();
+  assert.equal(await log(), 'start\nfetch /never\nstop\n');
+  client.end();
+});

@@ -33,7 +33,8 @@ export type Chamber = {
   // chamber's start has finished.
   start?(atrium: Atrium): void | Promise<void>;
   // Called once, when Atrium shuts down: after the server has stopped taking
-  // requests and every request already given to a chamber has been answered.
+  // requests and every request already given to a chamber has been answered, or,
+  // where a stop has a limit (ATRIUM_STOP_WAIT), cut once that has passed.
   stop?(): void | Promise<void>;
   fetch(request: Request, context: RequestContext): Response | Promise<Response>;
 };

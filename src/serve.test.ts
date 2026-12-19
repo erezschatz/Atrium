@@ -240,17 +240,27 @@ test('given a certificate and key, Atrium serves HTTPS, and the chamber sees htt
 });
 
 test('Atrium\'s settings come from the environment, with defaults', async () => {
-  assert.deepEqual(await readServeOptions({}), { domain: 'localhost', port: 80, address: '127.0.0.1', tls: undefined, dataRoot: undefined, env: {} });
+  assert.deepEqual(await readServeOptions({}), { domain: 'localhost', port: 80, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: undefined, env: {} });
   const env = { ATRIUM_DOMAIN: 'Example.NET', ATRIUM_PORT: '8443', ATRIUM_DATA: 'some/data' };
   assert.deepEqual(await readServeOptions(env), {
     // A relative data folder is taken from where Atrium is started.
-    domain: 'example.net', port: 8443, address: '127.0.0.1', tls: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
+    domain: 'example.net', port: 8443, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
   });
   const withTls = await readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: join(certDir, 'key.pem') });
   assert.equal(withTls.port, 443);
   assert.match(withTls.tls?.cert ?? '', /BEGIN CERTIFICATE/);
   await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem') }), /set together or not at all/);
   await assert.rejects(readServeOptions({ ATRIUM_PORT: 'eighty' }), /ATRIUM_PORT is not a port: eighty/);
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '1' })).stopWaitMs, 1000);
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0.5' })).stopWaitMs, 500);
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0' })).stopWaitMs, 0);
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '3600' })).stopWaitMs, 3600000);
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '' })).stopWaitMs, undefined);
+  // Only spaces is not set, where Number() would make it 0 and cut at once.
+  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: ' ' })).stopWaitMs, undefined);
+  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: '3601' }), /ATRIUM_STOP_WAIT is not a number of seconds: 3601/);
+  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: 'soon' }), /ATRIUM_STOP_WAIT is not a number of seconds: soon/);
+  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: '-1' }), /ATRIUM_STOP_WAIT is not a number of seconds: -1/);
   assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '0.0.0.0' })).address, '0.0.0.0');
   assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '' })).address, '127.0.0.1');
   // A name is not an address, `localhost` included.

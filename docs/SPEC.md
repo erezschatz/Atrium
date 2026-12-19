@@ -195,7 +195,7 @@ export default {
 | --- | --- |
 | `Chamber` | the default export's shape: `start` and `stop`, both optional, and `fetch` |
 | `start(atrium)` | called once per chamber, in the host's order, before Atrium listens. One that throws stops the start with `chamber <name> failed to start`, and the chambers already started are stopped |
-| `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs |
+| `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs. With `ATRIUM_STOP_WAIT` set, as it is under `atrium dev`, the wait for answers has a limit, under plain `atrium` too, and a chamber whose body stream is cut hears its `cancel` before its `stop` if it comes within 100 ms of the cut |
 | `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only |
 | `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
 | `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
@@ -207,7 +207,7 @@ across a `close` and a new start in the same process, as in the tests. The comma
 starts once per process.
 
 **Atrium's own settings,** from the environment, under Deno Atrium's names
-(`ATRIUM_ADDRESS` and `ATRIUM_DATA` are new here):
+(`ATRIUM_ADDRESS`, `ATRIUM_DATA` and `ATRIUM_STOP_WAIT` are new here):
 
 | Variable | Default | What it is |
 | --- | --- | --- |
@@ -215,6 +215,7 @@ starts once per process.
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
 | `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on; `0` picks a free one at every start |
 | `ATRIUM_ADDRESS` | `127.0.0.1` | the IP address of the one interface Atrium listens on (task 12). By default that is the loopback, under `atrium` and `atrium dev` alike: only this machine reaches a chamber. `0.0.0.0` is every IPv4 interface, `::` every interface; a name, `localhost` included, stops the start |
+| `ATRIUM_STOP_WAIT` | unset; `1` under `atrium dev` | how many seconds a stop waits for requests not yet answered (task 13). Unset, it waits for all of them, and a response that never ends holds the stop until a second signal. Set, the connections of those still unanswered when it has passed are cut, with a line saying how many, and the chambers are then stopped. A request still unanswered then, slow or never to be answered, is no longer waited for, so its chamber's `stop` can run while that `fetch` is pending. `0` cuts at once; only spaces counts as unset |
 | `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
@@ -237,7 +238,10 @@ own start, kept running while the chambers are written:
   service worker) per port, so a chamber that needs those kept sets `ATRIUM_PORT`;
 - it starts Atrium again, as a new process, whenever a file changes in a chamber's
   folder, in Atrium's `src` or `bin`, or the host's `package.json`; the chambers being
-  replaced are stopped first. A chamber's folder here is the folder of any dependency of
+  replaced are stopped first. A response still open then, such as an event stream or a
+  long download, is waited for one second and cut (`ATRIUM_STOP_WAIT`, which
+  `atrium dev` sets to `1` unless it is set already), so an open tab does not hold a
+  restart; the page has to ask again. A chamber's folder here is the folder of any dependency of
   the host that is a workspace member, chamber or not, so one whose `package.json` was
   saved broken is still watched. Changes under `node_modules` and `.git` are not
   counted. A chamber that writes into its own folder would start itself again, so it
