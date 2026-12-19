@@ -30,7 +30,7 @@ of its own here.
 - [x] Claude: the same test shows the replaced chamber's `stop` ran before the new start
 - [x] Claude: a test shows a restart with no request in flight behaving as it does now
 - [x] Claude: `docs/SPEC.md` says what happens to a response still open when a change starts Atrium again; the choice is a decision in this file
-- [ ] Maintainer: on the Mac, in a terminal, one Ctrl-C under `atrium dev` with Dentro mounted returns the prompt, and the terminal shows no `stopped before every chamber had stopped` line
+- [x] Maintainer: on the Mac, in a terminal, one Ctrl-C under `atrium dev` with Dentro mounted returns the prompt, and the terminal shows no `stopped before every chamber had stopped` line
 
 ## Decisions
 
@@ -221,3 +221,45 @@ failing it; and the `startIn` helper there gained an environment argument, which
 section did not name.
 
 Reviewed by: the same `unities:validator` subagent, 2026-12-19, reading the re-staged diff against its own items: all nine lines of the review and boxes 1 to 4 hold, nothing new found, recommendation merge; `pnpm run typecheck` printed no errors and `pnpm test` printed 81 tests, 81 pass, 0 fail
+
+## What was done
+
+The maintainer's check for box 5, on the Mac, reported in the chat on 2026-12-19 in two
+parts; the box ticked from both.
+
+- The steps Claude gave: in `~/atrium-host`, `pnpm install`, then `ATRIUM_PORT=9128 pnpm
+  exec atrium dev`; open `http://dentro.localhost:9128/` and see Dentro load; press
+  Ctrl-C once in that terminal; the prompt should come back within about a second, and
+  nothing after the Ctrl-C should read `atrium: stopped before every chamber had
+  stopped`.
+- The first report: "Ctrl-C worked, prompt came back." Claude first wrote a record that
+  ticked the box on it, reasoning that the line is printed only on a second signal. A
+  reader refused that record: the prompt comes back after a second signal too, so the
+  report said nothing of the line, nor of how many times the key was pressed; and under
+  `pnpm exec` one press might reach `atrium dev` twice, which nothing in this repository
+  settles. That record was taken back before any commit.
+- Claude then asked: "After one Ctrl-C, was the 'stopped before every chamber had
+  stopped' line absent?", and in the same message whether Ctrl-C was pressed once. The
+  answer: "No line, just closed".
+- What this record claims: the prompt came back and the line was not printed. The answer
+  does not count the presses in so many words; it was given to a question that said
+  "after one Ctrl-C". The line is printed whenever a second signal reaches Atrium while
+  it stops, so its absence also means that one press did not arrive as two.
+- Not reported, and not claimed: how long the prompt took, and whether the check was run
+  again for the second answer or read from the first run's terminal. The first run was
+  made before the commit of this task's change, `34fd6f6`, on the working tree as the
+  first reader saw it; the fixes made after that reading do not touch what Ctrl-C does
+  under `atrium dev`.
+- This also answers the gap the review of 2026-12-19 named for task 05: Ctrl-C from a
+  real terminal under `atrium dev` now has a report of its own.
+
+The change is this file and `docs/PLAN.md`; nothing in the code or the other docs was
+touched.
+
+The reader's notes on its second reading, none a finding: the sentence above on one
+press not arriving as two holds for this run only, since a second signal that came after
+Atrium had exited would leave no line either, and it does not show what pnpm does in
+general; and its first finding is told in this section in prose, where this file's
+earlier round is a `## Review` section, which it found acceptable.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-19, twice: it sent the first record of this check back, as told above, and on this one found box 5 justly ticked and nothing else, recommendation merge; `pnpm run typecheck` printed no errors and `pnpm test` printed 81 tests, 81 pass, 0 fail
