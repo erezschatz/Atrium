@@ -25,7 +25,7 @@ On the server I say where Atrium listens.
 - [x] Claude: a test starts `atrium dev` in a fixture host and shows a request to the machine's loopback address answered, and a connection to one of its other addresses refused
 - [x] Claude: a test shows the address Atrium listens on set from the environment, and a value that is no address stopping the start with a line naming it
 - [x] Claude: `docs/SPEC.md` names the setting and its default under `atrium` and under `atrium dev`; each choice is a decision in this file
-- [ ] Maintainer: on the Mac, with `atrium dev` serving Dentro, another device on the same network asks for the Mac's address and port and gets no answer
+- [x] Maintainer: on the Mac, with `atrium dev` serving Dentro, another device on the same network asks for the Mac's address and port and gets no answer
 
 ## Decisions
 
@@ -124,3 +124,29 @@ build their environment from the shell's, so a shell with `ATRIUM_ADDRESS` set f
 them, as one with `ATRIUM_DATA` or `CERT_PATH` set already did.
 
 Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-19, carrying out `docs/reviewer.md` against the staged diff and this file: recommendation merge, nothing found
+
+## What was done
+
+The maintainer's check for box 4, on the Mac, reported in the chat on 2026-12-19; the
+box ticked from it.
+
+- The steps Claude gave (the record's *For the maintainer's box* above): in
+  `~/atrium-host`, `pnpm install`, then `ATRIUM_PORT=9128 pnpm exec atrium dev`; see
+  `listening on 127.0.0.1 port 9128`; open Dentro on the Mac at
+  `http://dentro.localhost:9128/`; from another device on the same Wi-Fi open
+  `http://<the Mac's address>:9128/` and see it fail to connect. Asked how to find the
+  Mac's address, the maintainer was given `10.0.0.16`, read from the test run of the
+  same day, and `ipconfig getifaddr en0`.
+- The report: "It was refused". It answers the box, which is about the other device. It
+  does not name the device, the last line of the command, or Dentro opening on the Mac,
+  and this record claims none of them.
+
+The change is this file and `docs/PLAN.md`; nothing in the code or the other docs was
+touched.
+
+The reader's notes, none a finding: a refused connection does not by itself show that
+`atrium dev` was serving Dentro at that moment, since nothing listening would refuse it
+too, so the tick rests on the steps having been followed as given; and the report, in
+full, was "It was refused, start task 13".
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-19, carrying out `docs/reviewer.md` against the staged diff: recommendation merge, nothing found; `pnpm run typecheck` printed no errors and `pnpm test` printed 75 tests, 75 pass, 0 fail

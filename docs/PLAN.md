@@ -19,7 +19,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
 - [10-final-run](../tasks/10-final-run.md) — Final run
 - [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
-- [12-who-can-reach-atrium](../tasks/12-who-can-reach-atrium.md) — Who can reach Atrium · recorded, 1 box open
+- [12-who-can-reach-atrium](../tasks/12-who-can-reach-atrium.md) — Who can reach Atrium · done
 - [13-a-response-that-never-ends](../tasks/13-a-response-that-never-ends.md) — A response that never ends
 - [14-a-chamber-that-throws-outside-fetch](../tasks/14-a-chamber-that-throws-outside-fetch.md) — A chamber that throws outside `fetch`
 - [15-the-client-went-away](../tasks/15-the-client-went-away.md) — The client went away
