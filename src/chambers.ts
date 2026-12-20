@@ -2,6 +2,7 @@ import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Atrium, RequestContext } from './api.ts';
+import { asChamber } from './faults.ts';
 
 // A host is the folder whose package.json lists Atrium and the chambers as
 // dependencies, the way a program lists libraries. A dependency is a chamber
@@ -107,7 +108,8 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
     const entry = join(dir, exported);
     let loaded: { default?: unknown };
     try {
-      loaded = await import(pathToFileURL(entry).href);
+      // As the chamber's: a timer its module sets while loading is its own.
+      loaded = await asChamber(name, () => import(pathToFileURL(entry).href));
     } catch (error) {
       throw new Error(`chamber ${name} (${dir}) could not be loaded`, { cause: error });
     }

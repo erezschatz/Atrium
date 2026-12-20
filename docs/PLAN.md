@@ -21,7 +21,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
 - [12-who-can-reach-atrium](../tasks/12-who-can-reach-atrium.md) — Who can reach Atrium · done
 - [13-a-response-that-never-ends](../tasks/13-a-response-that-never-ends.md) — A response that never ends · done
-- [14-a-chamber-that-throws-outside-fetch](../tasks/14-a-chamber-that-throws-outside-fetch.md) — A chamber that throws outside `fetch`
+- [14-a-chamber-that-throws-outside-fetch](../tasks/14-a-chamber-that-throws-outside-fetch.md) — A chamber that throws outside `fetch` · done
 - [15-the-client-went-away](../tasks/15-the-client-went-away.md) — The client went away
 - [16-faults-at-the-edges](../tasks/16-faults-at-the-edges.md) — Faults at the edges
 - [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up

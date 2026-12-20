@@ -849,3 +849,57 @@ that is the next task to be worked; it changes nothing in what task 14 builds.
 Milestone: Before 07: tasks 12 to 17 are done, by D48; the next open one of them is the next step.
 
 Source: [tasks/14-a-chamber-that-throws-outside-fetch.md](../tasks/14-a-chamber-that-throws-outside-fetch.md)
+
+## D54 · 2026-12-20 · A chamber's error outside `fetch` is logged and Atrium goes on; Atrium's own stops it
+
+**Decision** — An uncaught exception, or a promise rejected with nothing handling it,
+that a chamber's code set going is printed with its stack under the chamber's name
+(`chamber <name> failed outside fetch: an uncaught exception`, or `… a rejected promise
+that nothing handles`), and Atrium goes on serving every chamber; the chamber is neither
+stopped nor started again. One that no chamber's code set going is Atrium's own: it is
+printed with its stack (`atrium: <the same words> outside any chamber; stopping every
+chamber and ending`), every chamber's `stop` runs as on a signal, and the command exits
+1. One of these while a stop is already under way is printed and the stop goes on, to
+exit 1; one while the chambers are still starting is kept, as a signal is, until they
+have started. A signal still ends a stop that hangs: the second, where a signal
+started the stop; the first, where an error of Atrium's own did, since that stop is
+already under way.
+**Rejected** — Stopping every chamber in order and exiting 1 on any such error, a
+chamber's included. Logging and going on for every such error, Atrium's own included.
+**Why** — The maintainer chose it on 2026-12-20, from the three Claude offered. It is
+what D28 (task 03, "A failing chamber gets a 500, not a crash") already does for a throw
+inside `fetch`, for the same reason: the chambers share one process, and under plain
+`atrium` nothing starts it again, so one chamber's failing timer would otherwise leave
+every chamber down until someone noticed. What a chamber's own state is after its error
+is that chamber's to deal with, as it is after a 500. An error of Atrium's own is
+different: Node's documentation says a process is not safe to carry on after an uncaught
+exception, and for Atrium's own code nobody can say what was left half-done, so it ends,
+in order and saying why.
+
+Source: [tasks/14-a-chamber-that-throws-outside-fetch.md](../tasks/14-a-chamber-that-throws-outside-fetch.md)
+
+## D55 · 2026-12-20 · Atrium knows whose error it is by running each chamber's code under its name
+
+**Decision** — A new unit, `src/faults.ts`, holds one `AsyncLocalStorage` from
+`node:async_hooks`. The loading of a chamber's module, its `start`, its `stop` and each
+call of its `fetch` run inside it under the chamber's name (`asChamber`); the two
+handlers in `bin/atrium.ts` ask it whose code set the failing work going
+(`chamberRunning`). The context was Claude's finding; the task's context doubted that a
+chamber could be named at all.
+**Rejected** — Naming the chamber from the paths in the error's stack. Printing the error
+with no chamber's name.
+**Why** — Claude's. Tried on Node 26.15.0 on 2026-12-20, with a chamber failing in a
+timer and in an unhandled rejection set going while its module loaded, in `start` and in
+`fetch`, and in an `error` event with no listener: in all eight runs the handler read
+the chamber's name from the context. The stack named the chamber's folder in seven; it
+cannot where what is thrown or rejected is not an `Error`, or where the frames are all
+in a dependency, and without a name the first decision has nothing to tell a chamber's
+error from Atrium's by. Where the context is wrong, as far as was found: a listener keeps
+the context of the code that registered it (a signal handler registered by a chamber
+carried its name), so work is put to the chamber that set it going, not to the one whose
+function happens to be called; and code of Atrium's that runs while a chamber's context
+is current, such as the request body's stream as the chamber reads it, would be put to
+that chamber. The second means a fault of Atrium's own there is logged and survived
+instead of ending Atrium; it is taken as the cost of the first decision.
+
+Source: [tasks/14-a-chamber-that-throws-outside-fetch.md](../tasks/14-a-chamber-that-throws-outside-fetch.md)

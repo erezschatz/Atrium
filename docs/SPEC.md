@@ -150,6 +150,23 @@ does, and the connection stays usable; a read after that rejects with an error s
 so. A client that goes away mid-body makes the chamber's read reject. If `fetch` throws, or returns something that is not a `Response`, Atrium logs it
 under the chamber's name and answers 500; other requests are unaffected.
 
+**A failure outside `fetch`** (task 14). A chamber can also throw where no call of
+Atrium's is there to catch it: in a timer it set, or in a promise that nothing handles.
+Such an error is printed with its stack under the chamber's name, as `chamber <name>
+failed outside fetch: an uncaught exception` or `… a rejected promise that nothing
+handles`, and Atrium goes on serving every chamber, that one included; the chamber is
+not stopped or started again. Atrium knows whose error it is because it runs each
+chamber's code, the loading of its module, its `start`, its `stop` and each `fetch`,
+under the chamber's name, and Node carries that name into the timers, promises and
+events the code sets going. An error that carries no chamber's name is Atrium's own, and
+the state Atrium is in after it is not known: it is printed with its stack as `atrium:
+an uncaught exception outside any chamber; stopping every chamber and ending` (or `a
+rejected promise that nothing handles outside any chamber; …`), each chamber's `stop`
+runs as it does on a signal, and the command exits 1. That stop is already under way,
+so if it hangs the first signal ends Atrium at once; a stop that a signal started is
+ended by a second signal. Under `atrium dev` that Atrium is
+started again at the next change; under plain `atrium` nothing starts it again.
+
 **Hostnames.** A chamber answers on `<package name>.<domain>` (for a scoped package,
 the part after the `/`). The host can give any chamber a full hostname of its own:
 
@@ -282,11 +299,12 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
 | `src/dev.ts` | `atrium dev`: runs the command as a child process, watches the folders of the host's workspace dependencies, Atrium's source and the host's `package.json`, and starts the child again on a change; passes signals on to it |
 | `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
 | `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
 | `src/runtime.ts` | each chamber's services: its `config`, its data folder, starting and stopping, and the stand-in user |
+| `src/faults.ts` | which chamber's code is running (`asChamber`, `chamberRunning`), kept by Node across timers and promises, so that an error nothing caught can be put to its chamber |
 | `src/hostnames.ts` | gives each chamber its hostname from the domain and the host's `atrium.hostnames` |
 | `src/http.ts` | the conversions between `node:http` and the Fetch API's `Request` and `Response` |
 | `src/serve.ts` | Atrium's settings from the environment, the one server, and dispatch by hostname |

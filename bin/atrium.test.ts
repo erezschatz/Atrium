@@ -4,7 +4,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { request } from 'node:http';
 import { connect } from 'node:net';
-import { readFile, realpath, rm } from 'node:fs/promises';
+import { readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeHost, removeHosts } from '../src/test-host.ts';
 
@@ -248,3 +248,127 @@ test('with ATRIUM_STOP_WAIT, the command cuts a response that never ends after t
     socket.destroy();
   }
 });
+
+// What the command has printed on stderr so far.
+const stderrOf = (child: ChildProcess): { text: string } => {
+  const printed = { text: '' };
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk: string) => { printed.text += chunk; });
+  return printed;
+};
+
+const until = async (holds: () => boolean): Promise<void> => {
+  while (!holds()) await new Promise((resolve) => setTimeout(resolve, 20));
+};
+
+// Leaves a file when its stop runs, as chamber-b below does too. It sets a timer
+// while its module loads, one in its start and one in its fetch; a request for
+// /import, /start or /fetch makes that one throw, once, and /reject makes the
+// start's leave a promise rejected. Each fails outside any call Atrium made, so
+// nothing of Atrium's is there to catch it.
+const stopMarker = `import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+let dir = '';
+`;
+const failingInATimer = `${stopMarker}let armed = '';
+const failing = (where: string) => (): void => {
+  if (armed !== where) return;
+  armed = '';
+  if (where === '/reject') void Promise.reject(new Error('rejected, nothing handling it'));
+  else throw new Error('thrown in a timer set in ' + where);
+};
+const timers = [setInterval(failing('/import'), 20)];
+export default {
+  start(atrium: { dataDir: string }) {
+    dir = atrium.dataDir;
+    timers.push(setInterval(failing('/start'), 20), setInterval(failing('/reject'), 20));
+  },
+  async stop() {
+    for (const timer of timers) clearInterval(timer);
+    await writeFile(join(dir, 'stopped'), 'yes');
+  },
+  fetch(request: Request) {
+    armed = new URL(request.url).pathname;
+    if (armed === '/fetch') setTimeout(failing('/fetch'), 20);
+    return new Response('armed');
+  },
+};
+`;
+const leavingAMarker = `${stopMarker}export default {
+  start(atrium: { dataDir: string }) { dir = atrium.dataDir; },
+  async stop() { await writeFile(join(dir, 'stopped'), 'yes'); },
+  fetch: () => new Response('chamber-b answering'),
+};
+`;
+const twoChambers = () => makeHost([
+  { name: 'chamber-a', dependencies: {}, source: failingInATimer },
+  { name: 'chamber-b', dependencies: {}, source: leavingAMarker },
+]);
+
+const outsideFetch = 'chamber chamber-a failed outside fetch:';
+for (const [path, line, error] of [
+  ['/import', `${outsideFetch} an uncaught exception`, 'Error: thrown in a timer set in /import'],
+  ['/start', `${outsideFetch} an uncaught exception`, 'Error: thrown in a timer set in /start'],
+  ['/fetch', `${outsideFetch} an uncaught exception`, 'Error: thrown in a timer set in /fetch'],
+  ['/reject', `${outsideFetch} a rejected promise that nothing handles`, 'Error: rejected, nothing handling it'],
+]) {
+  test(`a chamber failing outside fetch (${path}) is printed under its name with the error's stack, and both chambers go on answering`, async () => {
+    const host = await twoChambers();
+    const { child, port } = await startIn(host);
+    const printed = stderrOf(child);
+    const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+    await new Promise<void>((resolve, reject) => {
+      request({ host: '127.0.0.1', port, path, headers: { host: 'chamber-a.test.local' } }, (response) => {
+        response.resume();
+        response.on('end', resolve);
+      }).on('error', reject).end();
+    });
+    await until(() => printed.text.includes('    at '));
+    // The line, the error itself, and a stack that leads into the chamber's file.
+    const source = join(await realpath(join(host, 'chambers', 'chamber-a')), 'chamber.ts');
+    assert.ok(printed.text.startsWith(`${line} ${error}\n    at `), printed.text);
+    assert.ok(printed.text.includes(source), printed.text);
+    assert.equal(await get(port, 'chamber-a.test.local'), '200 armed');
+    assert.equal(await get(port, 'chamber-b.test.local'), '200 chamber-b answering');
+    // Still one Atrium: a signal stops both chambers and it exits 0.
+    child.kill('SIGTERM');
+    assert.equal(await exited, 0);
+    for (const name of ['chamber-a', 'chamber-b']) {
+      assert.equal(await readFile(join(host, 'data', name, 'stopped'), 'utf8'), 'yes', name);
+    }
+  });
+}
+
+// An error of Atrium's own cannot be had from a chamber, whose code always runs
+// under its name. This module is loaded into the command's process before the
+// command (node --import), so what it sets going belongs to no chamber.
+const failingOutsideAnyChamber = `process.on('SIGUSR2', () => {
+  if (process.env.FAULT === 'reject') void Promise.reject(new Error('rejected in no chamber'));
+  else throw new Error('thrown in no chamber');
+});
+`;
+
+for (const [fault, line] of [
+  ['throw', 'atrium: an uncaught exception outside any chamber; stopping every chamber and ending Error: thrown in no chamber'],
+  ['reject', 'atrium: a rejected promise that nothing handles outside any chamber; stopping every chamber and ending Error: rejected in no chamber'],
+]) {
+  test(`an error outside any chamber (${fault}) is printed with its stack, each chamber's stop runs and the command exits 1`, async () => {
+    const host = await twoChambers();
+    const preload = join(host, 'outside.mjs');
+    await writeFile(preload, failingOutsideAnyChamber);
+    const { child, port } = await startIn(host, {
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${preload}`.trim(),
+      FAULT: fault,
+    });
+    const printed = stderrOf(child);
+    const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
+    assert.equal(await get(port, 'chamber-b.test.local'), '200 chamber-b answering');
+    child.kill('SIGUSR2');
+    assert.equal(await exited, 1);
+    assert.ok(printed.text.startsWith(`${line}\n    at `), printed.text);
+    assert.ok(printed.text.includes(preload), printed.text);
+    for (const name of ['chamber-a', 'chamber-b']) {
+      assert.equal(await readFile(join(host, 'data', name, 'stopped'), 'utf8'), 'yes', name);
+    }
+  });
+}

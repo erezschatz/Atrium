@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Atrium, User } from './api.ts';
 import type { MountedChamber } from './chambers.ts';
+import { asChamber } from './faults.ts';
 
 // The services Atrium gives each chamber besides listening: its settings, its
 // data folder, its start and stop, and who is making a request.
@@ -65,7 +66,7 @@ export const servicesFor = async (
 export const stopChambers = async (chambers: MountedChamber[]): Promise<void> => {
   for (const chamber of [...chambers].reverse()) {
     try {
-      await chamber.stop?.();
+      await asChamber(chamber.name, () => chamber.stop?.());
     } catch (error) {
       console.error(`chamber ${chamber.name} failed to stop`, error);
     }
@@ -78,7 +79,7 @@ export const startChambers = async (chambers: MountedChamber[], services: Map<st
   const started: MountedChamber[] = [];
   for (const chamber of chambers) {
     try {
-      await chamber.start?.(services.get(chamber.name) as Atrium);
+      await asChamber(chamber.name, () => chamber.start?.(services.get(chamber.name) as Atrium));
     } catch (error) {
       await stopChambers(started);
       throw new Error(`chamber ${chamber.name} failed to start`, { cause: error });

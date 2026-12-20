@@ -4,6 +4,7 @@ import { createServer as createHttpsServer } from 'node:https';
 import { isIP, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { mountChambers, readHost, type MountedChamber } from './chambers.ts';
+import { asChamber } from './faults.ts';
 import { assignHostnames, hostnamesOf } from './hostnames.ts';
 import { sendResponse, toRequest } from './http.ts';
 import { servicesFor, standInUser, startChambers, stopChambers } from './runtime.ts';
@@ -125,7 +126,7 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
     } else {
       try {
         const request = toRequest(incoming, outgoing, schemeOf(incoming, overTls));
-        response = await chamber.fetch(request, { user: standInUser });
+        response = await asChamber(chamber.name, () => chamber.fetch(request, { user: standInUser }));
         if (!(response instanceof Response)) {
           throw new Error(`fetch returned ${typeof response}, not a Response`);
         }

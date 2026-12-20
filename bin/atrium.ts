@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { runDev } from '../src/dev.ts';
+import { chamberRunning } from '../src/faults.ts';
 import { meetsFloor, nodeFloor } from '../src/node-version.ts';
 import { readServeOptions, startAtrium, type RunningAtrium } from '../src/serve.ts';
 
@@ -36,6 +37,9 @@ if (args.length > 0) {
 // once, for a stop that hangs.
 let atrium: RunningAtrium | undefined;
 let stopping = false;
+// What the command exits with once the chambers have stopped: 1 after an error
+// of Atrium's own.
+let exitCode = 0;
 
 const shutdown = async (running: RunningAtrium): Promise<void> => {
   try {
@@ -45,7 +49,7 @@ const shutdown = async (running: RunningAtrium): Promise<void> => {
     console.error(`atrium: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  process.exit(0);
+  process.exit(exitCode);
 };
 
 const onSignal = (): void => {
@@ -58,6 +62,28 @@ const onSignal = (): void => {
 };
 process.on('SIGINT', onSignal);
 process.on('SIGTERM', onSignal);
+
+// An error thrown outside any call Atrium made, in a timer or in a promise that
+// nothing handles, reaches the process. Unhandled, it would end Atrium at once,
+// with no chamber's stop. One that a chamber's code set going is that chamber's
+// bug, as a throw inside its fetch is: it is printed under the chamber's name
+// and Atrium goes on serving. One that no chamber's code set going is Atrium's
+// own, and what state Atrium is in after it is not known: the chambers are
+// stopped in order and the command exits 1.
+const onFault = (what: string) => (error: unknown): void => {
+  const chamber = chamberRunning();
+  if (chamber !== undefined) {
+    console.error(`chamber ${chamber} failed outside fetch: ${what}`, error);
+    return;
+  }
+  console.error(`atrium: ${what} outside any chamber; stopping every chamber and ending`, error);
+  exitCode = 1;
+  if (stopping) return;
+  stopping = true;
+  if (atrium !== undefined) void shutdown(atrium);
+};
+process.on('uncaughtException', onFault('an uncaught exception'));
+process.on('unhandledRejection', onFault('a rejected promise that nothing handles'));
 
 try {
   atrium = await startAtrium(process.cwd(), await readServeOptions(process.env));
