@@ -2,9 +2,12 @@
 
 When this file and the code disagree, fix one of them in the same commit.
 
-Written 2026-12-09 at kickoff (`tasks/00-skeleton-and-documentation.md`). Nothing runs
-yet: this file states what is to be built and marks what is still open. Each open point
-names the task that settles it.
+Written 2026-12-09 at kickoff (`tasks/00-skeleton-and-documentation.md`) and kept true
+since. What runs today is described as it runs: the runtime and its API, `atrium dev`,
+and Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16). What is still
+to be built says so and names its task: the login (07), Domo (08) and bundled fronts
+(09). Each open point names the task that settles it, or is a line of `docs/PLAN.md`
+under *Not in scope*.
 
 ## Why this project exists
 
@@ -64,15 +67,23 @@ TypeScript chambers).
 **The host.** A folder of the maintainer's, not the Atrium repository, plays the part of the
 program that imports libraries. Its `package.json` lists `atrium` and each chamber as
 dependencies (`workspace:*`); its `pnpm-workspace.yaml` points at their folders, which
-may sit anywhere, such as `~/dev/Atrium` and `~/dev/Dentro`, by paths relative to the
-host (pnpm does not resolve an absolute one); its `pnpm-lock.yaml` is the
-one lockfile. `pnpm install` and then `pnpm exec atrium` in that folder start Atrium.
+may sit anywhere, such as `~/dev/Dentro`, by paths relative to the host (pnpm does not
+resolve an absolute one); its `pnpm-lock.yaml` is the one lockfile. `pnpm install` and
+then `pnpm exec atrium` in that folder start Atrium.
+
+Atrium is in the host as a clone of its repository of the host's own, not the checkout
+Atrium is worked on in: the maintainer updates it by pulling, and nothing is pushed from
+it (task 17). Where the clone sits is the maintainer's choice; below it is inside the
+host. The host's folder is not a repository: its lockfile, the only file that fixes the
+versions of a chamber's dependencies, is kept on the Mac alone, and a host made again
+resolves them anew (task 17).
 
 ```
 ~/atrium-host/
   package.json          dependencies: { "atrium": "workspace:*", "dentro": "workspace:*" }
-  pnpm-workspace.yaml   packages: [ "../dev/Atrium", "../dev/Dentro" ]
+  pnpm-workspace.yaml   packages: [ "atrium", "../dev/Dentro" ]
   pnpm-lock.yaml
+  atrium/               a clone of Atrium's repository
 ```
 
 **What a chamber's package says.** An `atrium` field in its `package.json` (an object,
@@ -102,13 +113,13 @@ or a dependency's, stops it with a line naming that file.
 - Two chambers that declare the same version of a package share one copy, one module
   instance in the process. A different version is a second copy, loaded beside it.
 - The host's install rewrites each member's `node_modules` to point into the host's
-  store, Atrium's own included. A checkout belongs to one install at a time. To take
-  `~/dev/Atrium` back, `pnpm install --force` in it; a plain `pnpm install` there says
-  "Already up to date" and leaves the links pointing into the host (seen 2026-12-12;
-  not yet tried for a chamber's checkout). Before starting the host again, run its
-  `pnpm install`. On the machine chambers are written on this is intended: the host's
-  install is the only one a checkout has (task 05, *Developing a chamber* below). Open:
-  whether the server's host uses checkouts of its own (phase 2).
+  store, Atrium's own included. A checkout belongs to one install at a time. A
+  chamber's checkout has no other (task 05, *Developing a chamber* below); Atrium's
+  checkout is kept out of the host by the clone above, so it keeps its own install. A
+  checkout that was a member of a host and has an install of its own takes it back with
+  `pnpm install --force`; a plain `pnpm install` there says "Already up to date" and
+  leaves the links pointing into the host (seen 2026-12-12). Whether the server's host
+  uses checkouts of its own is phase 2's (`docs/PLAN.md`, *Not in scope*).
 - Atrium's `prepare` script runs in the host's install too; it sets the git hook only
   where the folder has its own `.git`.
 
@@ -297,10 +308,14 @@ own start, kept running while the chambers are written:
   chamber open to the network would be open to anyone on it, as the stand-in.
 
 **Developing a chamber.** On that machine the host's `pnpm-workspace.yaml` names the
-checkouts the work is done in, such as `../dev/Dentro`. A chamber has no install and no
-lockfile of its own: the host's install is the only one its checkout has, and its tests
-and its type check run on it. For the types of the runtime API it lists `atrium` among
-its development dependencies as `workspace:*`, which installs only inside a host.
+checkouts the work is done in, such as `../dev/Dentro`; Atrium's own is the one
+exception, a clone (*The host* above). A change to Atrium reaches the host when the
+clone is pulled, which `atrium dev` sees as a change to Atrium's source. A chamber has
+no install and no lockfile of its own: the host's install is the only one its checkout
+has, and its tests and its type check run on it. Where a chamber's CI runs, since a
+chamber installs only in a host, is phase 2's (`docs/PLAN.md`, *Not in scope*). For the
+types of the runtime API it lists `atrium` among its development dependencies as
+`workspace:*`, which installs only inside a host.
 
 What an app on Deno changes to become a chamber, from Dentro's conversion:
 `docs/deno-app-to-chamber.md` (task 06).
@@ -341,7 +356,7 @@ No dependency is added without a row here.
 | Dependency | What it replaces | Why |
 | --- | --- | --- |
 | Node 26 or newer | Deno | Decided at kickoff: Node, not Deno or Bun. Runs TypeScript directly by stripping types. The floor is task 01's decision. |
-| pnpm, one workspace | Deno's import map plus symlinked chambers | One install and one lockfile is the "single dependency tree"; pnpm links workspace packages from their own directories. To be proven by task 02. |
+| pnpm, one workspace | Deno's import map plus symlinked chambers | One install and one lockfile is the "single dependency tree"; pnpm links workspace packages from their own directories. Proven by task 02 for TypeScript chambers. |
 | TypeScript as Node runs it (erasable syntax only) | a build step | No enums, namespaces or constructor parameter properties, since Node strips types and does not transform. A working default (task 00, last decision). |
 | `node:test` | a test framework | Task 01: the runner Node ships; no dependency. |
 | `typescript` 7 (dev only) | — | Task 01: the type check, `tsc` with `noEmit` and `erasableSyntaxOnly`. Never runs in Atrium; Node only strips types and checks nothing. |

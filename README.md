@@ -4,9 +4,13 @@ A runtime that imports applications the way a program imports libraries: one pro
 one dependency tree, one login. Each application (a *chamber*) is a package that declares
 its own dependencies and answers on its own hostname.
 
-**Status: nothing runs yet.** This repository was started on 2026-12-09 as a rewrite, on
-Node, of an earlier Atrium that ran on Deno. What exists is the specification, the
-decisions taken at the start and the plan.
+**Status: Atrium runs on the Mac.** This repository was started on 2026-12-09 as a
+rewrite, on Node, of an earlier Atrium that ran on Deno. What runs today: the runtime,
+which mounts a host's chambers in one process and serves each on its hostname; its API
+for chambers; `atrium dev`; and Dentro as the first real chamber. Login, Domo and
+bundled fronts come next, and phase 1 ends with a final run on the Mac
+([docs/PLAN.md](docs/PLAN.md)). Until the login every request is made by a stand-in
+user, which is why Atrium answers this machine only unless told otherwise.
 
 - What it is and what is still open: [docs/SPEC.md](docs/SPEC.md)
 - What was decided: [docs/DECISIONS.md](docs/DECISIONS.md)
@@ -38,7 +42,8 @@ folder serves the chambers on a free port, printed at the start
 (`http://<name>.localhost:<port>/`), and starts Atrium again on the same port whenever
 a file of a chamber changes. `ATRIUM_PORT` fixes the port. A chamber has no install of its own;
 the host's `pnpm-workspace.yaml` points at the folder it is written in, and its tests
-and type check run on the host's install.
+and type check run on the host's install. Atrium itself is a clone of its own in the
+host, updated by pulling, so a checkout where Atrium is worked on keeps its own install.
 Turning a Deno app into a chamber: [docs/deno-app-to-chamber.md](docs/deno-app-to-chamber.md).
 
 ## Working here

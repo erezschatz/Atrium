@@ -24,7 +24,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [14-a-chamber-that-throws-outside-fetch](../tasks/14-a-chamber-that-throws-outside-fetch.md) — A chamber that throws outside `fetch` · done
 - [15-the-client-went-away](../tasks/15-the-client-went-away.md) — The client went away · done
 - [16-faults-at-the-edges](../tasks/16-faults-at-the-edges.md) — Faults at the edges · done
-- [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up
+- [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up · recorded, 1 box open
 
 ## Milestones
 
@@ -38,3 +38,5 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - a browser-side runtime API (front code asking Atrium who the person is, or to store something). (D11)
 - mounting or updating a chamber while Atrium keeps running. (D11)
 - turning Yubin, Bract and Boxing-Clever into chambers (each in its own repository, after task 06). (D11)
+- where a chamber's CI runs, since a chamber installs only in a host that also holds Atrium (phase 2). (D70)
+- whether the server's host uses checkouts of its own or copies (phase 2). (D70)

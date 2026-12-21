@@ -4,9 +4,9 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 
 ## Machines
 
-| Machine | Role | State on 2026-12-09 |
+| Machine | Role | State on 2026-12-21 |
 | --- | --- | --- |
-| The maintainer's Mac | development, and where phase 1 is verified | repository at `~/dev/Atrium`; the Deno predecessor at `~/dev/Atrium-deno` |
+| The maintainer's Mac | development, and where phase 1 is verified | this repository at `~/dev/Atrium`, with an install of its own; the host at `~/atrium-host`, a plain folder, listing Atrium and Dentro (Dentro's checkout at `~/dev/Dentro`), with Atrium to be a clone of its own there (task 17); the Deno predecessor at `~/dev/Atrium-deno` |
 | The Atrium server | where Deno Atrium still runs | untouched by phase 1; deployment is phase 2 |
 
 ## Toolchain
@@ -20,8 +20,9 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 | git | any | `core.hooksPath` must be `.githooks`; `pnpm install` sets it, or run `git config core.hooksPath .githooks`. |
 
 The skeleton was written and its checks were run with Node 22.23.5 and git 2.43.0, in
-the Linux environment Claude worked from, not on the Mac. Task 01 proves the toolchain
-on the Mac.
+the Linux environment Claude worked from, not on the Mac. Task 01 ran the toolchain on
+the Mac, with Node 26.14.0 and pnpm 12.28.0, and the tests and the type check have run
+there since (Node 26.15.0 and pnpm 12.28.0 on 2026-12-21).
 
 ## Remotes
 

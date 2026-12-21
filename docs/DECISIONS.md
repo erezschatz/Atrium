@@ -1103,3 +1103,53 @@ its own. `src/http.test.ts` already reaches the server with raw sockets, which a
 header of port 99999 needs.
 
 Source: [tasks/16-faults-at-the-edges.md](../tasks/16-faults-at-the-edges.md)
+
+## D68 · 2026-12-21 · The host's folder is not a repository
+
+**Decision** — `~/atrium-host` stays a plain folder. Its `pnpm-lock.yaml`, the only file
+that fixes the versions of Dentro's dependencies, is kept on the Mac alone; a host made
+again resolves them anew. `docs/SPEC.md` (*The host*) says so.
+**Rejected** — Making the host a git repository of its own, with its `package.json`,
+`pnpm-workspace.yaml` and lockfile committed.
+**Why** — The maintainer chose it on 2026-12-21, from the two put to them: "No, stays a
+plain folder".
+
+Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)
+
+## D69 · 2026-12-21 · The host holds a clone of Atrium; chambers stay the checkouts they are written in
+
+**Decision** — The host's `pnpm-workspace.yaml` names a clone of Atrium's repository of
+the host's own, not the checkout Atrium is worked on in. The maintainer updates the
+clone by pulling, and nothing is pushed from it. A chamber's checkout is still named
+itself, as before: the host's install is the only one it has, and its tests and type
+check run on it. Atrium's own checkout is no member of the host, so it keeps its own
+install and lockfile, and `pnpm install --force` is needed there only once, to take it
+back from a host it was a member of.
+**Rejected** — Atrium's checkout as a member of the host, like a chamber's, with its
+tests and type check run on the host's install. Atrium's checkout as a member keeping
+its own install too, taken back with `pnpm install --force` after every host install,
+as the records of tasks 02, 05 and 06 did.
+**Why** — The maintainer, on 2026-12-21, asked which install Atrium's checkout uses:
+"That's a non issue. I'll be cloning atrium, updating as needed, no pushing back." A
+clone takes Atrium out of the question: the host's install and the checkout's never meet.
+For a chamber nothing changes, and the reasons of D40 stand for it. This replaces D40,
+which named "the development checkouts themselves, such as `~/dev/Atrium` and
+`~/dev/Dentro`".
+Supersedes: D40
+
+Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)
+
+## D70 · 2026-12-21 · Where a chamber's CI runs, and whether the server's host uses checkouts, are phase 2's
+
+**Decision** — Both are lines under *Not in scope* in `docs/PLAN.md`, and the spec
+points there instead of saying "Open".
+**Rejected** — A task file for each now. Leaving them in the prose of task 06's record
+and the spec.
+**Why** — Claude's. Both are about the server or about running a chamber's checks away
+from the Mac, which D11 puts after phase 1; task 06 named the first as phase 2's and the
+spec the second, but neither reached the plan, which is where what phase 1 leaves out is
+listed.
+Not in scope: where a chamber's CI runs, since a chamber installs only in a host that also holds Atrium (phase 2).
+Not in scope: whether the server's host uses checkouts of its own or copies (phase 2).
+
+Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)

@@ -37,8 +37,157 @@ open is kept only in the middle of a paragraph.
 
 **Acceptance**
 
-- [ ] Claude: `README.md`, the head and stack table of `docs/SPEC.md`, and `docs/SETUP.md` say what runs today; a search of the tree for "nothing runs yet" and "to be proven" finds neither outside task records
-- [ ] Claude: the context of `tasks/10-final-run.md` says where `atrium dev` is typed as the first decision of task 05 has it
-- [ ] Claude: whether the host folder is a repository, and which install Atrium's own checkout uses, are each a decision in this file, put to the maintainer first, and `docs/SPEC.md` says the same
-- [ ] Claude: each of the two phase 2 points is a line under *Not in scope* in `docs/PLAN.md`, by a decision in this file
+- [x] Claude: `README.md`, the head and stack table of `docs/SPEC.md`, and `docs/SETUP.md` say what runs today; a search of the tree for "nothing runs yet" and "to be proven" finds neither outside task records
+- [x] Claude: the context of `tasks/10-final-run.md` says where `atrium dev` is typed as the first decision of task 05 has it
+- [x] Claude: whether the host folder is a repository, and which install Atrium's own checkout uses, are each a decision in this file, put to the maintainer first, and `docs/SPEC.md` says the same
+- [x] Claude: each of the two phase 2 points is a line under *Not in scope* in `docs/PLAN.md`, by a decision in this file
 - [ ] Maintainer: on the Mac, after a host's `pnpm install`, `pnpm test` in `~/dev/Atrium` and `pnpm exec atrium dev` in the host each run with no install in between, or with exactly the step `docs/SPEC.md` names
+
+## Decisions
+
+### 2026-12-21 · The host's folder is not a repository
+
+**Decision** — `~/atrium-host` stays a plain folder. Its `pnpm-lock.yaml`, the only file
+that fixes the versions of Dentro's dependencies, is kept on the Mac alone; a host made
+again resolves them anew. `docs/SPEC.md` (*The host*) says so.
+**Rejected** — Making the host a git repository of its own, with its `package.json`,
+`pnpm-workspace.yaml` and lockfile committed.
+**Why** — The maintainer chose it on 2026-12-21, from the two put to them: "No, stays a
+plain folder".
+
+### 2026-12-21 · The host holds a clone of Atrium; chambers stay the checkouts they are written in
+
+**Decision** — The host's `pnpm-workspace.yaml` names a clone of Atrium's repository of
+the host's own, not the checkout Atrium is worked on in. The maintainer updates the
+clone by pulling, and nothing is pushed from it. A chamber's checkout is still named
+itself, as before: the host's install is the only one it has, and its tests and type
+check run on it. Atrium's own checkout is no member of the host, so it keeps its own
+install and lockfile, and `pnpm install --force` is needed there only once, to take it
+back from a host it was a member of.
+**Rejected** — Atrium's checkout as a member of the host, like a chamber's, with its
+tests and type check run on the host's install. Atrium's checkout as a member keeping
+its own install too, taken back with `pnpm install --force` after every host install,
+as the records of tasks 02, 05 and 06 did.
+**Why** — The maintainer, on 2026-12-21, asked which install Atrium's checkout uses:
+"That's a non issue. I'll be cloning atrium, updating as needed, no pushing back." A
+clone takes Atrium out of the question: the host's install and the checkout's never meet.
+For a chamber nothing changes, and the reasons of D40 stand for it. This replaces D40,
+which named "the development checkouts themselves, such as `~/dev/Atrium` and
+`~/dev/Dentro`".
+Supersedes: D40
+
+### 2026-12-21 · Where a chamber's CI runs, and whether the server's host uses checkouts, are phase 2's
+
+**Decision** — Both are lines under *Not in scope* in `docs/PLAN.md`, and the spec
+points there instead of saying "Open".
+**Rejected** — A task file for each now. Leaving them in the prose of task 06's record
+and the spec.
+**Why** — Claude's. Both are about the server or about running a chamber's checks away
+from the Mac, which D11 puts after phase 1; task 06 named the first as phase 2's and the
+spec the second, but neither reached the plan, which is where what phase 1 leaves out is
+listed.
+Not in scope: where a chamber's CI runs, since a chamber installs only in a host that also holds Atrium (phase 2).
+Not in scope: whether the server's host uses checkouts of its own or copies (phase 2).
+
+## What was done
+
+2026-12-21. The pages say what runs today, and the points left open in prose are
+decided or in the plan.
+
+- `README.md`: the status says what runs (the runtime, its API, `atrium dev`, Dentro),
+  what comes next, and why Atrium answers this machine only until the login; the
+  paragraph on writing a chamber says Atrium is a clone in the host.
+- `docs/SPEC.md`: its head says it is kept true and how what is not yet built is
+  marked; the pnpm row of the stack table says task 02 proved it. *The host* says that
+  Atrium is a clone of the host's own and that the host's folder is not a repository,
+  with the example tree changed to match; the point found in task 02 about a checkout's
+  one install and *Developing a chamber* say the same, and each phase 2 point now names
+  the plan.
+- `docs/SETUP.md`: the machines table, dated 2026-12-21, knows the host folder and the
+  clone to come; the paragraph on task 01 says what it ran on the Mac.
+- `docs/deno-app-to-chamber.md`: its first step points the host at a clone of Atrium
+  and at the app's checkout.
+- `tasks/10-final-run.md`, its context: `atrium dev` in the host's folder, with Dentro's
+  checkout among its members, as task 05's first decision has it. That task has no
+  record yet.
+- Three decisions above; the second supersedes D40, the third puts two lines under
+  *Not in scope*.
+
+Checked: a search of the tree for "nothing runs yet" and "to be proven", case ignored,
+outside `node_modules` and `.git`, finds both only in this task file. `pnpm run record`
+compiled the two *Not in scope* lines into `docs/PLAN.md`. No source changed.
+
+Not done here: the clone itself. `~/atrium-host/pnpm-workspace.yaml` still names
+`../dev/Atrium`; making the clone and pointing the host at it is the maintainer's, and
+the last box below is checked after it.
+
+The last box is the maintainer's: on the Mac, clone Atrium where the host is to hold it
+(the spec's example has `~/atrium-host/atrium`), change `../dev/Atrium` in
+`~/atrium-host/pnpm-workspace.yaml` to that folder, and run `pnpm install` in the host.
+Then `pnpm install --force` once in `~/dev/Atrium`, the step `docs/SPEC.md` names for a
+checkout taken back from a host. After that, `pnpm test` in `~/dev/Atrium` and `pnpm
+exec atrium dev` in the host should each run with no further install, in either order
+and again after a second host `pnpm install`: the tests pass, and `atrium dev` prints
+`mounted dentro from <Dentro's checkout> at http://dentro.localhost:<port>/`.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene: boxes 1 to 4 hold, the last box handed over with what to do and what should be seen, nothing unasked; it sent the change back with one finding, the review below
+
+## Review · 2026-12-21
+
+### The CI point in the spec does not name the plan
+
+**Found** — `docs/SPEC.md`, *Developing a chamber*: "Where a chamber's CI runs, since a
+chamber installs only in a host, is phase 2's." does not point at `docs/PLAN.md`, so the
+record's "each phase 2 point now names the plan" and the decision's "the spec points
+there" are untrue of it; the other phase 2 point, in *The host*, does. The line is also
+left unwrapped.
+
+**Done when**
+
+- [x] `docs/SPEC.md`, *Developing a chamber*, the CI point → names `docs/PLAN.md`, *Not in scope*, as the point in *The host* does
+- [x] `docs/SPEC.md`, *The host*, the point on the server's host using checkouts → unchanged, still naming `docs/PLAN.md`, *Not in scope*
+- [x] The record's "each phase 2 point now names the plan" → true of both points in the spec
+
+**Not asked** — No new decision, and no change to the PLAN lines or to the decision's wording.
+
+## What was done
+
+2026-12-21. The answer to the review above.
+
+- `docs/SPEC.md`, *Developing a chamber*: the CI sentence now ends `(docs/PLAN.md, *Not
+  in scope*)` and is moved to follow the sentence on a chamber's one install, which it
+  follows from, and to come before the sentence on the types of the runtime API; the
+  paragraph is wrapped to the page's width. *The host* is not touched.
+
+Checked: `grep -n "Not in scope" docs/SPEC.md` finds, besides the head and the list of
+what is not phase 1, the two phase 2 points, one in *The host* and one in *Developing a
+chamber*, each naming `docs/PLAN.md`. No other page changed.
+
+Reviewed by: a second `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with the fix: all three lines of the review hold, the fix kept to its *Not asked*, boxes 1 to 4 hold and the last is handed over; it sent the change back with one finding on this section's wording, the review below, since corrected in place
+
+## Review · 2026-12-21 · the fix
+
+### The fix's record says the CI sentence ends the paragraph; it does not
+
+**Found** — The second `## What was done` said the CI sentence "is moved to the end of
+the paragraph"; in `docs/SPEC.md` it is followed by the sentence on the types of the
+runtime API. The spec is right; the record's wording is not.
+
+**Done when**
+
+- [x] The fix's `## What was done`, where it says where the CI sentence now sits → matches `docs/SPEC.md` as staged (after the sentence on a chamber's one install, before the sentence on the types of the runtime API)
+- [x] The rest of that section (the `(docs/PLAN.md, *Not in scope*)` ending, the wrapping, *The host* untouched, the Checked line) → unchanged, and still true
+
+**Not asked** — No change to `docs/SPEC.md` or to any decision. The sentence is not moved to fit the record.
+
+## What was done
+
+2026-12-21. The answer to the review of the fix.
+
+- `tasks/17-the-docs-and-the-host-catch-up.md`: in the section above that answers the
+  first review, the sentence on where the CI sentence sits now says it follows the
+  sentence on a chamber's one install and comes before the one on the types of the
+  runtime API. That section was not yet committed, so it was corrected in place.
+  Nothing else in it, and no other file, changed.
+
+Reviewed by: a third `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with both fixes: no findings; both lines of the second review and all three of the first hold, the last section changed nothing its *Not asked* names, acceptance boxes 1 to 4 hold and the last is handed over with what to do and what should be seen; commit

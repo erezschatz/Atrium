@@ -12,7 +12,8 @@ The run, as fixed at kickoff:
 - **What** — every row marked *ported* in `docs/DENO-ATRIUM.md` on the day of the run,
   exercised once: Atrium started with Dentro and Domo mounted; login; each chamber opened
   on its hostname; Dentro's and Domo's own workflows as in tasks 06 and 08; `atrium dev`
-  in Dentro's checkout; the test suite.
+  in the host's folder, with Dentro's checkout among its members (task 05, "A chamber
+  is developed in a host; `atrium dev` is typed there"); the test suite.
 - **How long** — one sitting. The maintainer was not asked for a period beyond "local only".
 - **What it produces** — one session report in this file: what was run, what was seen,
   and the terminal log of the session.
