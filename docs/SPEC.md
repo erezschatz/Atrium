@@ -147,7 +147,22 @@ browser used, method, headers and body. Its `Set-Cookie` headers reach the brows
 by one. A request's body is taken from the connection only as the chamber reads it.
 Whatever of it the chamber has not read when its answer is sent is thrown away, as Node
 does, and the connection stays usable; a read after that rejects with an error saying
-so. A client that goes away mid-body makes the chamber's read reject. If `fetch` throws, or returns something that is not a `Response`, Atrium logs it
+so. A client that goes away mid-body makes the chamber's read reject.
+
+`request.signal` tells the chamber that whoever asked has gone (task 15). It aborts when
+the connection closes before the whole answer has gone out: the client left while the
+chamber was still working or part-way through the response, a stop cut the connection
+(`ATRIUM_STOP_WAIT`), or Atrium closed it because the chamber's own body stream failed.
+It never aborts for a request answered in full, though the connection closes later. A
+connection closed first is an ordinary event, a closed tab or a reload, and is logged in
+one line with no stack: `response to <method> <hostname><path> not completed: the
+connection closed first`. A body stream of the chamber's that fails on its own is a
+fault, logged as `response to … broke off` with its error. A chamber may stop by
+throwing what the aborted signal gave it, as `request.signal.throwIfAborted()` does and
+a `fetch` of its own that was handed the signal: that is not logged as a failure, only
+the one line is. Any other error it throws then is logged as its own.
+
+If `fetch` throws, or returns something that is not a `Response`, Atrium logs it
 under the chamber's name and answers 500; other requests are unaffected.
 
 **A failure outside `fetch`** (task 14). A chamber can also throw where no call of

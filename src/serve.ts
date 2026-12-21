@@ -118,6 +118,7 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
     const hostname = hostnameOf(incoming);
     const chamber = routes.get(hostname);
     let response: Response;
+    let request: Request | undefined;
     if (traffic.closing) {
       // A request on a connection that was already open when closing began.
       response = shuttingDown();
@@ -125,21 +126,32 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
       response = notFound(hostname);
     } else {
       try {
-        const request = toRequest(incoming, outgoing, schemeOf(incoming, overTls));
-        response = await asChamber(chamber.name, () => chamber.fetch(request, { user: standInUser }));
+        const asked = toRequest(incoming, outgoing, schemeOf(incoming, overTls));
+        request = asked;
+        response = await asChamber(chamber.name, () => chamber.fetch(asked, { user: standInUser }));
         if (!(response instanceof Response)) {
           throw new Error(`fetch returned ${typeof response}, not a Response`);
         }
       } catch (error) {
-        console.error(`chamber ${chamber.name} failed on ${incoming.method} ${hostname}${incoming.url}`, error);
+        // A chamber told that whoever asked has gone may stop by throwing what
+        // its signal gave it, as throwIfAborted() does and a fetch handed the
+        // signal. That is the chamber doing as asked, not failing; the line
+        // below says the connection closed. Any other error is still its own.
+        const heeded = request?.signal.aborted === true && error === request.signal.reason;
+        if (!heeded) {
+          console.error(`chamber ${chamber.name} failed on ${incoming.method} ${hostname}${incoming.url}`, error);
+        }
         response = failed();
       }
     }
     try {
-      await sendResponse(outgoing, response, incoming.method === 'HEAD');
+      const whole = await sendResponse(outgoing, response, incoming.method === 'HEAD');
+      // A closed tab, a reload, or a stop that cut the connection: said in one
+      // line, since it is an ordinary event and no fault of the chamber's.
+      if (!whole) console.error(`response to ${incoming.method} ${hostname}${incoming.url} not completed: the connection closed first`);
     } catch (error) {
-      // The client went away, or the chamber's body stream broke midway; the
-      // response has started, so there is nothing to send instead.
+      // The chamber's body stream broke midway; the response has started, so
+      // there is nothing to send instead.
       console.error(`response to ${incoming.method} ${hostname}${incoming.url} broke off`, error);
       outgoing.destroy();
     }

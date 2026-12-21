@@ -115,20 +115,37 @@ export const toRequest = (
   const method = incoming.method ?? 'GET';
   const url = `${scheme}://${incoming.headers.host ?? 'unknown'}${pathOf(incoming.url ?? '/')}`;
   const hasBody = method !== 'GET' && method !== 'HEAD';
+  // The chamber's request.signal says that whoever asked has gone: it aborts
+  // when the connection closes before the whole answer has gone out, so a
+  // chamber still working can stop. Node says 'close' after a full answer too,
+  // which is not that.
+  const gone = new AbortController();
+  outgoing.once('close', () => {
+    if (!outgoing.writableFinished) gone.abort();
+  });
   return new Request(url, {
     method,
     headers,
+    signal: gone.signal,
     body: hasBody ? lazyBody(incoming, outgoing) : undefined,
     // Required by the Fetch API for a streamed body; Node only supports 'half'.
     duplex: hasBody ? 'half' : undefined,
   } as RequestInit);
 };
 
+// Whether the whole answer went out. False when the connection closed first: a
+// closed tab or a reload, which is nobody's fault. A body stream of the
+// chamber's that fails on its own is a fault, and is thrown.
 export const sendResponse = async (
   outgoing: ServerResponse,
   response: Response,
   isHead: boolean,
-): Promise<void> => {
+): Promise<boolean> => {
+  if (outgoing.destroyed) {
+    // Gone while the chamber was still working; nothing will read its body.
+    await response.body?.cancel().catch(() => {});
+    return false;
+  }
   outgoing.statusCode = response.status;
   if (response.statusText !== '') outgoing.statusMessage = response.statusText;
   for (const [name, value] of response.headers) {
@@ -143,7 +160,20 @@ export const sendResponse = async (
     // A chamber answering HEAD may still have opened a stream, a file or an
     // upstream request; nothing will read it, so let it go.
     await response.body?.cancel().catch(() => {});
-    return;
+    return true;
   }
-  await pipeline(Readable.fromWeb(response.body as import('node:stream/web').ReadableStream), outgoing);
+  const body = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream);
+  // Either end failing takes the other down with it, and the error then names
+  // a closed stream in both cases; which happened first says whose it was.
+  let bodyFailed = false;
+  let closedFirst = false;
+  body.once('error', () => { bodyFailed = true; });
+  outgoing.once('close', () => { closedFirst = !bodyFailed && !outgoing.writableFinished; });
+  try {
+    await pipeline(body, outgoing);
+  } catch (error) {
+    if (closedFirst) return false;
+    throw error;
+  }
+  return true;
 };

@@ -903,3 +903,78 @@ that chamber. The second means a fault of Atrium's own there is logged and survi
 instead of ending Atrium; it is taken as the cost of the first decision.
 
 Source: [tasks/14-a-chamber-that-throws-outside-fetch.md](../tasks/14-a-chamber-that-throws-outside-fetch.md)
+
+## D56 · 2026-12-21 · `request.signal` aborts when the connection closes before the whole answer has gone out
+
+**Decision** — `toRequest` gives each `Request` a signal of its own and aborts it when
+Node says the response's connection has closed while the response is not finished. That
+is the client leaving while the chamber is still working or part-way through the
+response, and also the two closings that are Atrium's: a stop that cuts the connection
+after `ATRIUM_STOP_WAIT`, and the close after a chamber's own body stream has failed.
+After a whole answer the signal never aborts.
+**Rejected** — Aborting only where the client closed the connection, leaving out
+Atrium's own two closings. Aborting at the end of every request, answered or not.
+**Why** — Claude's. What a chamber uses the signal for is to stop working for nobody,
+and in all three cases nobody is left to answer; a chamber told of the client's leaving
+but not of the stop's cut would go on working into its own `stop`. A signal that also
+aborts after a whole answer would make every listener ask which of the two it was, and
+the acceptance asks that it does not.
+
+Source: [tasks/15-the-client-went-away.md](../tasks/15-the-client-went-away.md)
+
+## D57 · 2026-12-21 · Which end failed first says whether the client left or the chamber's stream broke
+
+**Decision** — `sendResponse` now answers whether the whole response went out. It
+watches both ends of the copy: if the connection closes, unfinished, before the
+chamber's body stream has failed, it answers no, and `src/serve.ts` logs one line,
+`response to <method> <hostname><path> not completed: the connection closed first`, on
+stderr with no error. If the body stream fails first, it throws that error as before,
+and the line `response to … broke off` with the error is unchanged. A response whose
+connection has already closed when the chamber answers has its body cancelled and is
+logged the same one line.
+**Rejected** — Telling them apart by the error's code (`ERR_STREAM_PREMATURE_CLOSE`,
+`ERR_STREAM_UNABLE_TO_PIPE`, `ECONNRESET`). Not logging a closed connection at all.
+Replacing `pipeline` with a copy loop of Atrium's own that knows which side it was on.
+**Why** — Claude's. When one end fails Node closes the other, so both cases end in an
+error about a closed stream, and a chamber whose stream passes on an upstream's failure
+can carry the very same codes; the order of the two events is the one thing that differs
+(the tests show both orders). The line is kept because the acceptance asks for one, and
+because a stop's cut and a chamber answering nobody are worth a line; it says "the
+connection closed" and not "the client went away", since a stop's cut ends the same way.
+`pipeline` has been through the two reviews of task 03 and the body tests rest on it.
+
+Source: [tasks/15-the-client-went-away.md](../tasks/15-the-client-went-away.md)
+
+## D58 · 2026-12-21 · The new tests are in `src/http.test.ts`
+
+**Decision** — The four tests of this task are a new file, `src/http.test.ts`, with a
+fixture host of its own; they reach `src/http.ts` through the server, as the tests in
+`src/serve.test.ts` do.
+**Rejected** — Adding them to `src/serve.test.ts`.
+**Why** — Claude's. That file is 459 lines, past the 400 at which a file is split, and
+what the tests are about, the signal and which end failed, is in `src/http.ts`. The one
+line they also check is printed by `src/serve.ts`; moving the body tests of task 03 out
+of `src/serve.test.ts` to join them was not done, because the acceptance asks that they
+pass unchanged.
+
+Source: [tasks/15-the-client-went-away.md](../tasks/15-the-client-went-away.md)
+
+## D59 · 2026-12-21 · A chamber that throws what its aborted signal gave it has not failed
+
+**Decision** — When a chamber's `fetch` throws, and its request's signal is aborted, and
+what was thrown is that signal's own reason (the same object), `src/serve.ts` does not
+log `chamber <name> failed on …`. The one line for the closed connection follows as for
+any other. Everything else a chamber throws, before or after its client has gone, is
+logged as its failure as before.
+**Rejected** — Leaving it as a failed `fetch` and saying so in the spec. Taking any
+error thrown after the abort for the chamber heeding it. Going by the error's name,
+`AbortError`.
+**Why** — Claude's, in answer to the review of 2026-12-21 below. The signal exists so
+that a chamber can stop, and throwing its reason is how `throwIfAborted()` and a `fetch`
+handed the signal stop; a stack per closed tab for exactly those chambers is what the
+task's promise is against. Only the signal's own reason is taken, because an error of
+the chamber's own that happens to come after the client left is still a fault to see,
+and an `AbortError` by name can come from a signal of the chamber's own, such as a
+timeout on an upstream, which is its failure.
+
+Source: [tasks/15-the-client-went-away.md](../tasks/15-the-client-went-away.md)
