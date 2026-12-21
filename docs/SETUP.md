@@ -6,7 +6,7 @@ Read this for toolchain problems. Day-to-day practice is `docs/working-on-a-task
 
 | Machine | Role | State on 2026-12-21 |
 | --- | --- | --- |
-| The maintainer's Mac | development, and where phase 1 is verified | this repository at `~/dev/Atrium`, with an install of its own; the host at `~/atrium-host`, a plain folder, listing Atrium and Dentro (Dentro's checkout at `~/dev/Dentro`), with Atrium to be a clone of its own there (task 17); the Deno predecessor at `~/dev/Atrium-deno` |
+| The maintainer's Mac | development, and where phase 1 is verified | this repository at `~/dev/Atrium`, with an install of its own; the host at `~/atrium-host`, a plain folder, naming the checkouts `~/dev/Atrium` and `~/dev/Dentro` (task 17); the Deno predecessor at `~/dev/Atrium-deno` |
 | The Atrium server | where Deno Atrium still runs | untouched by phase 1; deployment is phase 2 |
 
 ## Toolchain

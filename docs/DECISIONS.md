@@ -1153,3 +1153,24 @@ Not in scope: where a chamber's CI runs, since a chamber installs only in a host
 Not in scope: whether the server's host uses checkouts of its own or copies (phase 2).
 
 Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)
+
+## D71 · 2026-12-21 · The clone of Atrium is the server's; on the Mac the host names `~/dev/Atrium`
+
+**Decision** — On the Mac the host's `pnpm-workspace.yaml` names the checkouts the work
+is done in, Atrium's included, as D40 had it. `~/dev/Atrium` keeps an install and a
+lockfile of its own for its tests and type check; after a host's install, `pnpm install
+--force` there takes it back, and the host's `pnpm install` comes before the host is
+started again. On the server, Atrium is a clone of its repository, updated by pulling,
+with nothing pushed from it and no install but the host's; how that host holds its
+chambers stays under *Not in scope* (D70).
+**Rejected** — A clone of Atrium in the Mac's host (D69), which read the maintainer's
+answer as being about the Mac.
+**Why** — The maintainer, on 2026-12-21, on reading the run handed over for D69: "From
+the top, I clone atrium on the server … Why do I need a second install? We've been
+doing this gimmick locally because ~/dev/Atrium is a live development repo, but who
+cares what happens in a remote installation?" Asked whether the clone was the server's
+and the Mac was to stay as it is: "Yes, the clone is the server's; fix the record". The
+two installs meeting is the Mac's alone, and the maintainer takes its one step there.
+Supersedes: D69
+
+Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)

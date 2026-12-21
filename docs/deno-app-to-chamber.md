@@ -25,9 +25,8 @@ built-ins and a router that runs on Node keeps its code.
 
 1. **A host.** The app runs only inside one (`docs/SPEC.md`, *Developing a chamber*).
    Make one folder with a `package.json` listing `atrium` and the app as
-   `workspace:*` dependencies and a `pnpm-workspace.yaml` pointing, by relative paths,
-   at a clone of Atrium of the host's own and at the app's checkout (`docs/SPEC.md`,
-   *The host*). `pnpm install` there is the app's only install; it has no
+   `workspace:*` dependencies and a `pnpm-workspace.yaml` pointing at both checkouts
+   by relative paths. `pnpm install` there is the app's only install; it has no
    lockfile of its own. Add `node_modules/` to the app's `.gitignore`.
 2. **A `package.json`.** `name` (it becomes the hostname: `dentro.localhost`),
    `"type": "module"`, `"exports"` naming the chamber's module (`./mod.ts`), and

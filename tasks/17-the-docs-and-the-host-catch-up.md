@@ -89,6 +89,25 @@ listed.
 Not in scope: where a chamber's CI runs, since a chamber installs only in a host that also holds Atrium (phase 2).
 Not in scope: whether the server's host uses checkouts of its own or copies (phase 2).
 
+### 2026-12-21 · The clone of Atrium is the server's; on the Mac the host names `~/dev/Atrium`
+
+**Decision** — On the Mac the host's `pnpm-workspace.yaml` names the checkouts the work
+is done in, Atrium's included, as D40 had it. `~/dev/Atrium` keeps an install and a
+lockfile of its own for its tests and type check; after a host's install, `pnpm install
+--force` there takes it back, and the host's `pnpm install` comes before the host is
+started again. On the server, Atrium is a clone of its repository, updated by pulling,
+with nothing pushed from it and no install but the host's; how that host holds its
+chambers stays under *Not in scope* (D70).
+**Rejected** — A clone of Atrium in the Mac's host (D69), which read the maintainer's
+answer as being about the Mac.
+**Why** — The maintainer, on 2026-12-21, on reading the run handed over for D69: "From
+the top, I clone atrium on the server … Why do I need a second install? We've been
+doing this gimmick locally because ~/dev/Atrium is a live development repo, but who
+cares what happens in a remote installation?" Asked whether the clone was the server's
+and the Mac was to stay as it is: "Yes, the clone is the server's; fix the record". The
+two installs meeting is the Mac's alone, and the maintainer takes its one step there.
+Supersedes: D69
+
 ## What was done
 
 2026-12-21. The pages say what runs today, and the points left open in prose are
@@ -191,3 +210,39 @@ runtime API. The spec is right; the record's wording is not.
   Nothing else in it, and no other file, changed.
 
 Reviewed by: a third `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with both fixes: no findings; both lines of the second review and all three of the first hold, the last section changed nothing its *Not asked* names, acceptance boxes 1 to 4 hold and the last is handed over with what to do and what should be seen; commit
+
+## What was done
+
+2026-12-21. The clone of Atrium put on the server, where the maintainer meant it, and
+the pages put back to the Mac's arrangement (the decision "The clone of Atrium is the
+server's; on the Mac the host names `~/dev/Atrium`", which supersedes D69).
+
+- `docs/SPEC.md`, *The host*: the example tree names `../dev/Atrium` again and has no
+  clone; the paragraph after it says that on the Mac the host names the checkouts,
+  Atrium's included, and that on the server Atrium is to be a clone updated by pulling,
+  with how that host holds its chambers left to phase 2. The sentence that the host's
+  folder is not a repository is kept. The point found in task 02 says again that
+  `~/dev/Atrium` is taken back with `pnpm install --force` after a host's install, and
+  the host's `pnpm install` run before it starts again, a cost of the Mac's alone.
+  *Developing a chamber* no longer names a clone; its CI sentence, naming the plan, is
+  kept.
+- `README.md`: the sentence on Atrium as a clone in the host is taken out; the status
+  paragraph is kept.
+- `docs/SETUP.md`: the machines table says the host names `~/dev/Atrium` and
+  `~/dev/Dentro`.
+- `docs/deno-app-to-chamber.md`: its first step is as it was before this task.
+
+Checked: a search of `README.md`, `docs/` and `CLAUDE.md` for "clone", case ignored,
+finds the server's sentence in `docs/SPEC.md`, the decisions compiled into
+`docs/DECISIONS.md`, and a Mandy clone in `docs/DENO-ATRIUM.md` that has nothing to do
+with this; nothing else. No source changed.
+
+The hand-over of the last box in this task's first record (make a clone, repoint the
+host) no longer applies. The box is the maintainer's, run on the Mac as it is today: in
+`~/atrium-host`, `pnpm install`; then in `~/dev/Atrium`, `pnpm install --force` and
+`pnpm test`, which should pass; then in `~/atrium-host`, `pnpm install` again and `pnpm
+exec atrium dev`, which should print `mounted dentro from <Dentro's checkout> at
+http://dentro.localhost:<port>/`. Those two installs are the step `docs/SPEC.md` names;
+any other install needed on the way fails the box.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged correction: no findings; the pages say what the new decision says and none describes a clone in the Mac's host, boxes 1 to 4 and both reviews still hold, the last box handed over with exactly the two installs the spec names; commit
