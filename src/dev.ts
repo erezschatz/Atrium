@@ -31,17 +31,26 @@ export const freePort = (): Promise<number> =>
     });
   });
 
+// Whether ATRIUM_PORT is set, as the command reads it: an empty one is not.
+const portGiven = (env: NodeJS.ProcessEnv): boolean => env.ATRIUM_PORT !== undefined && env.ATRIUM_PORT !== '';
+
 // ATRIUM_PORT, when set, is used as it is, and so is ATRIUM_STOP_WAIT. Left
 // unset, a stop under `atrium dev` waits one second for requests not yet
 // answered and then cuts them: a change has no second signal to end a wait for
 // a response that never ends, and a saved file should not wait on an open tab.
-export const devEnv = (env: NodeJS.ProcessEnv, port: number): NodeJS.ProcessEnv =>
-  ({ ...env, ATRIUM_PORT: env.ATRIUM_PORT ?? String(port), ATRIUM_STOP_WAIT: env.ATRIUM_STOP_WAIT ?? '1' });
+// Each counts as unset where the command would take it so: an empty
+// ATRIUM_PORT, an ATRIUM_STOP_WAIT of only spaces.
+export const devEnv = (env: NodeJS.ProcessEnv, port: number): NodeJS.ProcessEnv => ({
+  ...env,
+  ATRIUM_PORT: portGiven(env) ? env.ATRIUM_PORT : String(port),
+  ATRIUM_STOP_WAIT: (env.ATRIUM_STOP_WAIT ?? '').trim() === '' ? '1' : env.ATRIUM_STOP_WAIT,
+});
 
 // An install rewrites node_modules, and git writes into .git on a mere `git
-// status`; neither is a change to what runs.
+// status`; neither is a change to what runs. Nor is the .DS_Store the Finder
+// writes into a folder it opens.
 export const isIgnored = (file: string): boolean =>
-  file.split(sep).some((part) => part === 'node_modules' || part === '.git');
+  file.split(sep).some((part) => part === 'node_modules' || part === '.git' || part === '.DS_Store');
 
 // What is watched besides the host's package.json: Atrium's source, and the
 // folder of every dependency of the host that is linked from outside
@@ -83,7 +92,7 @@ export const runDev = async (hostRoot: string, env: NodeJS.ProcessEnv): Promise<
     if (!(error instanceof SyntaxError)) throw error;
   }
 
-  const childEnv = devEnv(env, env.ATRIUM_PORT === undefined ? await freePort() : 0);
+  const childEnv = devEnv(env, portGiven(env) ? 0 : await freePort());
 
   let child: ChildProcess | undefined;
   let watchers: FSWatcher[] = [];

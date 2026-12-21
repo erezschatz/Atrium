@@ -41,8 +41,18 @@ export type PackageJson = {
   atrium?: unknown;
 };
 
-const readPackageJson = async (path: string): Promise<PackageJson> =>
-  JSON.parse(await readFile(path, 'utf8'));
+// A package.json that does not parse is named, by its real path, since JSON's
+// own message (`Unexpected end of JSON input`) says nothing of which file. It
+// stays a SyntaxError, which `atrium dev` waits out as a file being edited.
+const readPackageJson = async (path: string): Promise<PackageJson> => {
+  const text = await readFile(path, 'utf8');
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const where = await realpath(path).catch(() => path);
+    throw new SyntaxError(`${where} does not parse: ${error instanceof Error ? error.message : String(error)}`);
+  }
+};
 
 const isMissing = (error: unknown): boolean =>
   error instanceof Error && 'code' in error && error.code === 'ENOENT';

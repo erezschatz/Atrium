@@ -257,8 +257,10 @@ test('a change to Atrium\'s own source starts Atrium again', async () => {
   await answers('200 sixth local 7200000');
 });
 
-test('a change under node_modules or .git, beside the host\'s package.json or in Atrium outside its source starts nothing again', async () => {
+test('a change under node_modules or .git, a .DS_Store, beside the host\'s package.json or in Atrium outside its source starts nothing again', async () => {
   const from = dev.lines.length;
+  // What the Finder writes on opening a chamber's folder.
+  await writeFile(join(host, 'chambers', 'notes', '.DS_Store'), 'x');
   await mkdir(join(host, 'chambers', 'notes', '.git'), { recursive: true });
   await writeFile(join(host, 'chambers', 'notes', '.git', 'index'), 'x');
   await writeFile(join(host, 'chambers', 'notes', 'node_modules', 'touched'), 'x');
@@ -266,10 +268,11 @@ test('a change under node_modules or .git, beside the host\'s package.json or in
   await writeFile(join(host, 'atrium', 'README.md'), 'x');
   await pause(1000);
   // A late event of the test before may still start Atrium again; nothing may
-  // name these four files.
-  assert.deepEqual(dev.lines.slice(from).filter((line) => /node_modules|\.git|beside\.txt|README\.md/.test(line)), []);
+  // name these five files.
+  assert.deepEqual(dev.lines.slice(from).filter((line) => /node_modules|\.git|\.DS_Store|beside\.txt|README\.md/.test(line)), []);
   assert.equal(isIgnored(join('chambers', 'notes', 'node_modules', 'ms', 'index.js')), true);
   assert.equal(isIgnored(join('chambers', 'notes', '.git', 'index')), true);
+  assert.equal(isIgnored(join('chambers', 'notes', '.DS_Store')), true);
   assert.equal(isIgnored(join('chambers', 'notes', 'chamber.ts')), false);
 });
 
@@ -377,6 +380,11 @@ test('the port of atrium dev is ATRIUM_PORT when that is set, and otherwise one 
   // Under atrium dev a stop waits one second for open responses, unless told otherwise.
   assert.equal(devEnv({}, 51234).ATRIUM_STOP_WAIT, '1');
   assert.equal(devEnv({ ATRIUM_STOP_WAIT: '30' }, 51234).ATRIUM_STOP_WAIT, '30');
+  // Empty, or only spaces for the wait, is unset to the command, and so here.
+  assert.equal(devEnv({ ATRIUM_PORT: '' }, 51234).ATRIUM_PORT, '51234');
+  assert.equal(devEnv({ ATRIUM_STOP_WAIT: '' }, 51234).ATRIUM_STOP_WAIT, '1');
+  assert.equal(devEnv({ ATRIUM_STOP_WAIT: ' ' }, 51234).ATRIUM_STOP_WAIT, '1');
+  assert.equal(devEnv({ ATRIUM_STOP_WAIT: '0' }, 51234).ATRIUM_STOP_WAIT, '0');
   const port = await freePort();
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536);
 });

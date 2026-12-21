@@ -251,6 +251,16 @@ test('Atrium\'s settings come from the environment, with defaults', async () => 
   assert.match(withTls.tls?.cert ?? '', /BEGIN CERTIFICATE/);
   await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem') }), /set together or not at all/);
   await assert.rejects(readServeOptions({ ATRIUM_PORT: 'eighty' }), /ATRIUM_PORT is not a port: eighty/);
+  // Digits only, and an empty one is not set, as an empty ATRIUM_DATA is not.
+  for (const notAPort of ['1e3', '0x50', ' 80', '-1', '65536']) {
+    await assert.rejects(readServeOptions({ ATRIUM_PORT: notAPort }), new RegExp(`ATRIUM_PORT is not a port: ${notAPort}$`));
+  }
+  assert.equal((await readServeOptions({ ATRIUM_PORT: '' })).port, 80);
+  assert.equal((await readServeOptions({ ATRIUM_PORT: '0' })).port, 0);
+  assert.equal((await readServeOptions({ ATRIUM_DOMAIN: '' })).domain, 'localhost');
+  assert.equal((await readServeOptions({ ATRIUM_DATA: '' })).dataRoot, undefined);
+  assert.equal((await readServeOptions({ CERT_PATH: '', KEY_PATH: '' })).tls, undefined);
+  await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: '' }), /set together or not at all/);
   assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '1' })).stopWaitMs, 1000);
   assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0.5' })).stopWaitMs, 500);
   assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0' })).stopWaitMs, 0);

@@ -91,6 +91,22 @@ test('run in a host with a dependency not installed, the command says which and 
   assert.equal(result.stderr, `atrium: dependency chamber-a is not installed in ${where}: run pnpm install\n`);
 });
 
+test('a package.json that does not parse, the host\'s or a chamber\'s, stops the command with a line naming that file', async () => {
+  const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: answering('chamber-a') }]);
+  const where = await realpath(host);
+  for (const file of [join(where, 'package.json'), join(where, 'chambers', 'chamber-a', 'package.json')]) {
+    const good = await readFile(file, 'utf8');
+    await writeFile(file, '{ "name": ');
+    const result = spawnSync(commandIn(host), [], { cwd: host, env, encoding: 'utf8' });
+    await writeFile(file, good);
+    assert.equal(result.status, 1, file);
+    assert.equal(result.stdout, '', file);
+    // The file, then what JSON.parse said of it, on one line.
+    assert.ok(result.stderr.startsWith(`atrium: ${file} does not parse: `), result.stderr);
+    assert.equal(result.stderr.split('\n').length, 2, result.stderr);
+  }
+});
+
 test('a port already in use stops the command with a line saying so', async () => {
   const host = await makeHost([]);
   const { port } = await startIn(host);
@@ -121,7 +137,8 @@ export default {
     { name: 'chamber-a', dependencies: {}, source: stopping },
     { name: 'chamber-b', dependencies: {}, source: stopping },
   ]);
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  // SIGHUP is what a closed terminal sends.
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
     const { child } = await startIn(host);
     const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
     child.kill(signal);

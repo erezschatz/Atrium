@@ -30,8 +30,8 @@ if (args.length > 0) {
   process.exit(1);
 }
 
-// Atrium owns the signals, so no chamber installs its own. The first SIGINT or
-// SIGTERM stops Atrium: the server closes, then each chamber's stop runs. One
+// Atrium owns the signals, so no chamber installs its own. The first SIGINT,
+// SIGTERM or SIGHUP (the terminal it runs in was closed) stops Atrium: the server closes, then each chamber's stop runs. One
 // that arrives while the chambers are starting is kept until they have started,
 // so that the started ones are stopped too. A second signal ends the process at
 // once, for a stop that hangs.
@@ -62,6 +62,7 @@ const onSignal = (): void => {
 };
 process.on('SIGINT', onSignal);
 process.on('SIGTERM', onSignal);
+process.on('SIGHUP', onSignal);
 
 // An error thrown outside any call Atrium made, in a timer or in a promise that
 // nothing handles, reaches the process. Unhandled, it would end Atrium at once,

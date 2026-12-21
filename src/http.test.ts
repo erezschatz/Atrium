@@ -5,8 +5,9 @@ import { startAtrium, type RunningAtrium } from './serve.ts';
 import { makeHost, removeHosts } from './test-host.ts';
 
 // A client that leaves before its answer is complete: what the chamber is told
-// through request.signal, and what Atrium logs. The conversions' other tests
-// are in serve.test.ts, where they are reached through the server as here.
+// through request.signal, and what Atrium logs; and a Host header no URL can be
+// made of. The conversions' other tests are in serve.test.ts, where they are
+// reached through the server as here.
 
 type Seen = { aborted?: boolean; cancelled?: boolean; upstream?: string };
 const seen = (globalThis as { clientGone?: Seen }).clientGone = {} as Seen;
@@ -228,4 +229,35 @@ test('a stop that cuts the connection of a chamber still working aborts its sign
     ['atrium: 1 request(s) not answered after 0.1 s; their connections are cut'],
     ['response to GET watching.test.local/throws not completed: the connection closed first'],
   ]);
+});
+
+// Sends one GET with this Host header and gives back what came back once the
+// server has answered.
+const askWithHost = async (hostHeader: string): Promise<string> => {
+  const socket = connect(atrium.port, '127.0.0.1');
+  let text = '';
+  socket.setEncoding('latin1');
+  socket.on('data', (chunk: string) => { text += chunk; });
+  socket.on('error', () => {});
+  await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+  socket.write(`GET / HTTP/1.1\r\nHost: ${hostHeader}\r\nConnection: close\r\n\r\n`);
+  await new Promise<void>((resolve) => socket.once('close', () => resolve()));
+  return text;
+};
+
+test('a request whose Host header cannot make a URL is answered 400, reaches no chamber, and is not logged', async (t) => {
+  const lines = logged(t);
+  seen.aborted = undefined;
+  // Port 99999: the hostname before it names the chamber, but no URL has it.
+  for (const hostHeader of ['watching.test.local:99999', 'nobody.test.local:99999', 'watching.test.local:80x']) {
+    const answer = await askWithHost(hostHeader);
+    assert.match(answer, /^HTTP\/1\.1 400 /, hostHeader);
+    assert.ok(answer.includes(`\r\nThe Host header names no host: ${hostHeader}\n`), answer);
+  }
+  assert.equal(seen.aborted, undefined);
+  assert.deepEqual(lines, []);
+  // A port that is a port still reaches the chamber.
+  const answered = await askWithHost('watching.test.local:8080');
+  assert.match(answered, /^HTTP\/1\.1 200 /);
+  assert.ok(answered.includes('\r\nwhole answer\r\n'), answered);
 });

@@ -32,23 +32,29 @@ export type ServeOptions = {
   env?: NodeJS.ProcessEnv;
 };
 
+// A setting given as an empty string is one not given, as a shell's `ATRIUM_X=`
+// leaves it.
+const given = (value: string | undefined): value is string => value !== undefined && value !== '';
+
 // Atrium's own settings come from the environment, under the names Deno Atrium
 // used, so the server's existing setup carries over.
+
 export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOptions> => {
-  const domain = (env.ATRIUM_DOMAIN ?? 'localhost').toLowerCase();
-  const certPath = env.CERT_PATH;
-  const keyPath = env.KEY_PATH;
+  const domain = (given(env.ATRIUM_DOMAIN) ? env.ATRIUM_DOMAIN : 'localhost').toLowerCase();
+  const certPath = given(env.CERT_PATH) ? env.CERT_PATH : undefined;
+  const keyPath = given(env.KEY_PATH) ? env.KEY_PATH : undefined;
   if ((certPath === undefined) !== (keyPath === undefined)) {
     throw new Error('CERT_PATH and KEY_PATH are set together or not at all');
   }
   const tls = certPath !== undefined && keyPath !== undefined
     ? { cert: await readFile(certPath, 'utf8'), key: await readFile(keyPath, 'utf8') }
     : undefined;
-  const port = env.ATRIUM_PORT === undefined ? (tls ? 443 : 80) : Number(env.ATRIUM_PORT);
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  // Digits only: Number() would also take 1e3, 0x50 or spaces.
+  const port = given(env.ATRIUM_PORT) ? Number(env.ATRIUM_PORT) : (tls ? 443 : 80);
+  if (given(env.ATRIUM_PORT) && (!/^\d+$/.test(env.ATRIUM_PORT) || port > 65535)) {
     throw new Error(`ATRIUM_PORT is not a port: ${env.ATRIUM_PORT}`);
   }
-  const address = env.ATRIUM_ADDRESS === undefined || env.ATRIUM_ADDRESS === '' ? loopback : env.ATRIUM_ADDRESS;
+  const address = given(env.ATRIUM_ADDRESS) ? env.ATRIUM_ADDRESS : loopback;
   // A name would be looked up at every start and could come to mean another
   // interface; an address says which one.
   if (isIP(address) === 0) {
@@ -60,7 +66,7 @@ export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOpt
     throw new Error(`ATRIUM_STOP_WAIT is not a number of seconds: ${env.ATRIUM_STOP_WAIT}`);
   }
   const stopWaitMs = stopWait === undefined ? undefined : Math.round(stopWait * 1000);
-  const dataRoot = env.ATRIUM_DATA === undefined || env.ATRIUM_DATA === '' ? undefined : resolve(env.ATRIUM_DATA);
+  const dataRoot = given(env.ATRIUM_DATA) ? resolve(env.ATRIUM_DATA) : undefined;
   return { domain, port, address, tls, stopWaitMs, dataRoot, env };
 };
 
@@ -88,6 +94,17 @@ const schemeOf = (incoming: IncomingMessage, overTls: boolean): 'http' | 'https'
 
 const hostnameOf = (incoming: IncomingMessage): string =>
   (incoming.headers.host ?? '').replace(/:\d+$/, '').replace(/\.$/, '').toLowerCase();
+
+const badHost = (host: string): Response =>
+  new Response(`The Host header names no host: ${host}\n`, {
+    status: 400,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  });
+
+// A Host header a URL cannot be made of, such as one with port 99999, is the
+// client's error: the chamber it seems to name never sees the request.
+const hostIsBad = (incoming: IncomingMessage): boolean =>
+  incoming.headers.host !== undefined && !URL.canParse(`http://${incoming.headers.host}/`);
 
 const shuttingDown = (): Response =>
   new Response('Atrium is shutting down\n', {
@@ -122,6 +139,8 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
     if (traffic.closing) {
       // A request on a connection that was already open when closing began.
       response = shuttingDown();
+    } else if (hostIsBad(incoming)) {
+      response = badHost(incoming.headers.host ?? '');
     } else if (chamber === undefined) {
       response = notFound(hostname);
     } else {

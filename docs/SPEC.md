@@ -91,7 +91,8 @@ shape.
 scanned. Atrium follows each one's link in the host's `node_modules` to its folder, takes
 the file its `exports` names there, and imports it into its own process. A host that is
 not installed, a chamber with no `exports` and a chamber that throws while loading each
-stop the start with a line naming it.
+stop the start with a line naming it; a `package.json` that does not parse, the host's
+or a dependency's, stops it with a line naming that file.
 
 **What was found** (task 02, Node 26.14.0, pnpm 12.28.0):
 
@@ -111,7 +112,9 @@ stop the start with a line naming it.
 - Atrium's `prepare` script runs in the host's install too; it sets the git hook only
   where the folder has its own `.git`.
 
-A chamber may be front-only: a package with static files and no handlers.
+A chamber may be front-only: a package with static files and no handlers. That arrives
+with task 09, which serves a chamber's static files; until then a chamber whose default
+export has no `fetch` stops the start with a line naming it (task 16).
 
 ## What Atrium gives a chamber
 
@@ -192,7 +195,8 @@ the part after the `/`). The host can give any chamber a full hostname of its ow
 in the host's `package.json`. A hostname for a dependency that is not a chamber, or two
 chambers on one hostname, stops the start. A request for any other hostname, the bare
 domain included, is answered 404 and reaches no chamber (Domo takes the bare domain in
-task 08).
+task 08). A request whose `Host` header no URL can be made of, such as one with port
+99999, is answered 400, reaches no chamber and is not logged (task 16).
 
 **The runtime API** (task 04). Atrium hands each chamber its own services; a chamber
 imports nothing from Atrium but types, `import type { Chamber } from 'atrium'`, from
@@ -227,7 +231,7 @@ export default {
 | --- | --- |
 | `Chamber` | the default export's shape: `start` and `stop`, both optional, and `fetch` |
 | `start(atrium)` | called once per chamber, in the host's order, before Atrium listens. One that throws stops the start with `chamber <name> failed to start`, and the chambers already started are stopped |
-| `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs. With `ATRIUM_STOP_WAIT` set, as it is under `atrium dev`, the wait for answers has a limit, under plain `atrium` too, and a chamber whose body stream is cut hears its `cancel` before its `stop` if it comes within 100 ms of the cut |
+| `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`, or `SIGHUP` from a closed terminal), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs. With `ATRIUM_STOP_WAIT` set, as it is under `atrium dev`, the wait for answers has a limit, under plain `atrium` too, and a chamber whose body stream is cut hears its `cancel` before its `stop` if it comes within 100 ms of the cut |
 | `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only |
 | `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
 | `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
@@ -245,10 +249,13 @@ starts once per process.
 | --- | --- | --- |
 | `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
-| `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on; `0` picks a free one at every start |
+| `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on, in digits only (`1e3` stops the start); `0` picks a free one at every start |
 | `ATRIUM_ADDRESS` | `127.0.0.1` | the IP address of the one interface Atrium listens on (task 12). By default that is the loopback, under `atrium` and `atrium dev` alike: only this machine reaches a chamber. `0.0.0.0` is every IPv4 interface, `::` every interface; a name, `localhost` included, stops the start |
 | `ATRIUM_STOP_WAIT` | unset; `1` under `atrium dev` | how many seconds a stop waits for requests not yet answered (task 13). Unset, it waits for all of them, and a response that never ends holds the stop until a second signal. Set, the connections of those still unanswered when it has passed are cut, with a line saying how many, and the chambers are then stopped. A request still unanswered then, slow or never to be answered, is no longer waited for, so its chamber's `stop` can run while that `fetch` is pending. `0` cuts at once; only spaces counts as unset |
 | `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
+
+Each of these set to an empty string counts as not set, as a shell's `ATRIUM_PORT=`
+leaves it, and takes its default (task 16); `atrium dev` reads them the same way.
 
 Behind a proxy that ends TLS (plain HTTP), the first value of `X-Forwarded-Proto` decides
 whether the chamber sees `https`; only `https` counts. Over Atrium's own TLS the chamber
@@ -275,8 +282,8 @@ own start, kept running while the chambers are written:
   `atrium dev` sets to `1` unless it is set already), so an open tab does not hold a
   restart; the page has to ask again. A chamber's folder here is the folder of any dependency of
   the host that is a workspace member, chamber or not, so one whose `package.json` was
-  saved broken is still watched. Changes under `node_modules` and `.git` are not
-  counted. A chamber that writes into its own folder would start itself again, so it
+  saved broken is still watched. Changes under `node_modules` and `.git`, and to a
+  `.DS_Store` the Finder writes, are not counted. A chamber that writes into its own folder would start itself again, so it
   writes into its `dataDir`;
 - a chamber that fails to load, or anything else that stops the start, is printed and
   `atrium dev` waits for the next change. An install changes nothing that is watched:
@@ -314,7 +321,7 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT` or `SIGTERM` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT`, `SIGTERM` or `SIGHUP` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
 | `src/dev.ts` | `atrium dev`: runs the command as a child process, watches the folders of the host's workspace dependencies, Atrium's source and the host's `package.json`, and starts the child again on a change; passes signals on to it |
 | `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
 | `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
