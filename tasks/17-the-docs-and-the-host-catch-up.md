@@ -41,7 +41,7 @@ open is kept only in the middle of a paragraph.
 - [x] Claude: the context of `tasks/10-final-run.md` says where `atrium dev` is typed as the first decision of task 05 has it
 - [x] Claude: whether the host folder is a repository, and which install Atrium's own checkout uses, are each a decision in this file, put to the maintainer first, and `docs/SPEC.md` says the same
 - [x] Claude: each of the two phase 2 points is a line under *Not in scope* in `docs/PLAN.md`, by a decision in this file
-- [ ] Maintainer: on the Mac, after a host's `pnpm install`, `pnpm test` in `~/dev/Atrium` and `pnpm exec atrium dev` in the host each run with no install in between, or with exactly the step `docs/SPEC.md` names
+- [x] Maintainer: on the Mac, after a host's `pnpm install`, `pnpm test` in `~/dev/Atrium` and `pnpm exec atrium dev` in the host each run with no install in between, or with exactly the step `docs/SPEC.md` names
 
 ## Decisions
 
@@ -246,3 +246,80 @@ http://dentro.localhost:<port>/`. Those two installs are the step `docs/SPEC.md`
 any other install needed on the way fails the box.
 
 Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged correction: no findings; the pages say what the new decision says and none describes a clone in the Mac's host, boxes 1 to 4 and both reviews still hold, the last box handed over with exactly the two installs the spec names; commit
+
+## What was done
+
+The maintainer's check for the last box, on the Mac, reported in the chat on 2026-12-21
+in two runs; the box ticked from both.
+
+- The steps Claude gave, after the correction above: in `~/atrium-host`, `pnpm
+  install`; in `~/dev/Atrium`, `pnpm install --force`, then `pnpm test`; in
+  `~/atrium-host`, `pnpm install` again, then `pnpm exec atrium dev`.
+- The first run, its terminal pasted whole: each host `pnpm install` printed "Already up
+  to date"; `pnpm install --force` printed "Packages: +4 (100% reused)" and ran the
+  `prepare` script; `pnpm test` ran with no other install, 103 tests, 97 pass, 6 fail;
+  `pnpm exec atrium dev` printed `mounted dentro from /Users/<name>/dev/Dentro at
+  http://dentro.localhost:52755/` and `listening on 127.0.0.1 port 52755`. The six
+  failures were the tests of task 14 that read a stack, failing because colour was on in
+  that terminal; they are task 18's, and the maintainer chose to have them fixed and the
+  run made again before this box was ticked.
+- The second run, after task 18's commit `96f8471`: asked "Did you re-run the three
+  steps after the fix?", the maintainer answered "Yes, all passed".
+- What this record claims: the two runs together show the box. The installs were the
+  two the spec names and no other, `pnpm test` ran on them and, after task 18, passed,
+  and `atrium dev` mounted Dentro. The second run's output was not pasted: its counts
+  and its `mounted` line are the maintainer's "all passed", not seen here.
+
+The change is this file, task 18's and `docs/PLAN.md`; nothing in the code or the
+other docs was touched.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-21: the last box holds on what this record says was run, the steps are the hand-over before it and the installs the ones `docs/SPEC.md` names; it sent the record back with one finding, the review below, since corrected in place
+
+## Review · 2026-12-21 · the maintainer's check
+
+### Task 17's new record writes the maintainer's home-folder path in full
+
+**Found** — The first-run bullet above quoted the `mounted` line with the maintainer's
+home folder written out, where task 11's first decision has a home-folder path in quoted
+output written `/Users/<name>/…`.
+
+**Done when**
+
+- [x] Task 17's first-run bullet, the quoted `mounted` line → reads `mounted dentro from /Users/<name>/dev/Dentro at http://dentro.localhost:52755/`
+- [x] The quoted `listening on 127.0.0.1 port 52755` line, the counts (103, 97, 6) and the other quotes in that bullet → unchanged
+- [x] A lower-case search of the tree for the name → finds it only inside the GitHub account name, as task 11's check has it
+
+**Not asked** — No change to any decision, to task 11, or to what `bin/atrium.ts` prints.
+
+## What was done
+
+2026-12-21. The answer to the review above: in the section before it, not yet
+committed, the quoted `mounted` line now shows the home folder as `/Users/<name>`.
+Nothing else in that section changed. A case-insensitive search of the tree for the
+name finds it only in the GitHub account name and in the places task 11's first decision
+keeps it.
+
+Reviewed by: a second `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with this fix: all three lines of the review above hold, and the box in task 18 too; it sent the change back with one finding on this section's list of kept places, the review below, since corrected in place
+
+## Review · 2026-12-21 · the answer
+
+### Task 17's answer lists only two of task 11's kept places
+
+**Found** — The section above named `LICENSE` and D3's title as the kept places the
+search finds; the copyright lines of the four planted Unities scripts are kept by the
+same decision and found by the same search.
+
+**Done when**
+
+- [x] That section's sentence on the search → names every kept place a case-insensitive search finds, or refers to task 11's first decision without a partial list
+- [x] The rest of that section (the `/Users/<name>` correction, "Nothing else in that section changed", the lower-case result) → unchanged, and still true
+
+**Not asked** — No change to any decision, to task 11, to the scripts' copyright lines, or to the first-run bullet.
+
+## What was done
+
+2026-12-21. The answer to the review above: the sentence on the search now refers to
+task 11's first decision for the kept places instead of listing two of them. Nothing
+else changed.
+
+Reviewed by: a third `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with this fix: no findings; both lines of the review above and every line of the two earlier items hold, both boxes of the maintainer's check hold on what the records say was run and quoted; commit

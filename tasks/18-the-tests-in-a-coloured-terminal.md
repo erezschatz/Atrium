@@ -23,7 +23,7 @@ The maintainer chose to have this fixed before re-running task 17's last box.
 
 - [x] Claude: `pnpm test` passes every test, run once with `FORCE_COLOR=1` in the environment and once without it
 - [x] Claude: the tests of "a chamber failing outside fetch" and "an error outside any chamber" still check that the printed stack names the file that threw
-- [ ] Maintainer: in the maintainer's own terminal, `pnpm test` in `~/dev/Atrium` passes every test
+- [x] Maintainer: in the maintainer's own terminal, `pnpm test` in `~/dev/Atrium` passes every test
 
 ## Decisions
 
@@ -65,3 +65,40 @@ The last box is the maintainer's: in the terminal of the earlier run, `pnpm test
 of task 17's last box, run again.
 
 Reviewed by: two `unities:validator` subagents that had not seen the work, 2026-12-21. The first read the scene and found it could be committed, noting the old comment left above `stderrOf`, since removed; the second read the scene with that removal: no findings, boxes 1 and 2 hold by its own runs of `pnpm test` with and without `FORCE_COLOR=1` (103 tests, 103 pass, 0 fail each), the last box handed over; commit
+
+## What was done
+
+The maintainer's check for the last box, on the Mac, reported in the chat on 2026-12-21.
+After this task's commit `96f8471`, asked "Did you re-run the three steps after the
+fix?" (task 17's last box, whose second step is `pnpm test` in `~/dev/Atrium`), the
+maintainer answered "Yes, all passed". This task's first record handed the box over as
+a run "in the terminal of the earlier run"; neither the question nor the answer says
+which terminal the re-run used. The box is ticked
+from that answer. The run's output was not pasted, so the count of 103 tests is not
+seen here; "all passed" is the maintainer's.
+
+Nothing but this file, task 17's and `docs/PLAN.md` changed.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-21: the last box holds on the maintainer's answer; it sent the record back with one finding, the review below, since corrected in place
+
+## Review · 2026-12-21 · the maintainer's check
+
+### Task 18's record says the re-run was in the first run's terminal, which the quote does not say
+
+**Found** — The section above set the maintainer's answer against "in the terminal of
+the first run", which neither the quoted question nor the answer says.
+
+**Done when**
+
+- [x] Task 18's new record, where it names the terminal → says that "in the terminal of the earlier run" was the hand-over in this task's first record, or does not name a terminal at all, and does not say which terminal the re-run used
+- [x] The rest of that section (the quoted question and answer, the box ticked from the answer, the 103 count not seen, the list of changed files) → unchanged, and still true
+
+**Not asked** — No change to the box's wording or to task 17's record on this point.
+
+## What was done
+
+2026-12-21. The answer to the review above: in the section before it, not yet
+committed, the terminal is named only as the first record's hand-over, and the record
+says the re-run's terminal was not stated. Nothing else in that section changed.
+
+Reviewed by: a second `unities:validator` subagent that had not seen the work, 2026-12-21, reading the staged scene with this fix: both lines of the review above hold, the record claims no more than the maintainer's answer; no finding in this file
