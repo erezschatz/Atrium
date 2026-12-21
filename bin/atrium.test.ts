@@ -6,6 +6,7 @@ import { request } from 'node:http';
 import { connect } from 'node:net';
 import { readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { makeHost, removeHosts } from '../src/test-host.ts';
 
 const started: ChildProcess[] = [];
@@ -266,11 +267,17 @@ test('with ATRIUM_STOP_WAIT, the command cuts a response that never ends after t
   }
 });
 
-// What the command has printed on stderr so far.
+// What the command printed on stderr, its colour codes taken out: with colour
+// on, as FORCE_COLOR or a terminal may turn it on, Node greys the folder part of
+// each path in a stack, and the code it puts there splits the path.
 const stderrOf = (child: ChildProcess): { text: string } => {
   const printed = { text: '' };
+  let raw = '';
   child.stderr?.setEncoding('utf8');
-  child.stderr?.on('data', (chunk: string) => { printed.text += chunk; });
+  child.stderr?.on('data', (chunk: string) => {
+    raw += chunk;
+    printed.text = stripVTControlCharacters(raw);
+  });
   return printed;
 };
 

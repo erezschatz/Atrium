@@ -25,6 +25,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [15-the-client-went-away](../tasks/15-the-client-went-away.md) — The client went away · done
 - [16-faults-at-the-edges](../tasks/16-faults-at-the-edges.md) — Faults at the edges · done
 - [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up · recorded, 1 box open
+- [18-the-tests-in-a-coloured-terminal](../tasks/18-the-tests-in-a-coloured-terminal.md) — The tests in a coloured terminal · recorded, 1 box open
 
 ## Milestones
 

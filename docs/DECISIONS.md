@@ -1174,3 +1174,19 @@ two installs meeting is the Mac's alone, and the maintainer takes its one step t
 Supersedes: D69
 
 Source: [tasks/17-the-docs-and-the-host-catch-up.md](../tasks/17-the-docs-and-the-host-catch-up.md)
+
+## D72 · 2026-12-21 · The tests take the colour codes out of what the command printed
+
+**Decision** — `stderrOf` in `bin/atrium.test.ts`, the one place those six tests read
+the command's stderr from, keeps what arrives and hands the tests the text with its
+terminal codes taken out, by `stripVTControlCharacters` from `node:util`. The checks
+themselves are unchanged.
+**Rejected** — Starting the command in the tests with colour turned off (`FORCE_COLOR`
+removed and `NO_COLOR` set in its environment): the tests would then pass whatever the
+command printed with colour on, which is what a person sees in a terminal. Matching the
+path with a pattern that allows codes inside it.
+**Why** — Claude's. What is checked is what the command says, the line, the error and
+the file in its stack; colour is how Node shows it, not part of it. `node:util` is a
+built-in, so nothing is added.
+
+Source: [tasks/18-the-tests-in-a-coloured-terminal.md](../tasks/18-the-tests-in-a-coloured-terminal.md)
