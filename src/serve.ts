@@ -37,10 +37,12 @@ export type ServeOptions = {
 const given = (value: string | undefined): value is string => value !== undefined && value !== '';
 
 // Atrium's own settings come from the environment, under the names Deno Atrium
-// used, so the server's existing setup carries over.
+// used, so the server's existing setup carries over. The default domain has two
+// labels because one login has to reach every chamber, and Firefox and Chromium do
+// not share a cookie set for plain `localhost` with its subdomains.
 
 export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOptions> => {
-  const domain = (given(env.ATRIUM_DOMAIN) ? env.ATRIUM_DOMAIN : 'localhost').toLowerCase();
+  const domain = (given(env.ATRIUM_DOMAIN) ? env.ATRIUM_DOMAIN : 'atrium.localhost').toLowerCase();
   const certPath = given(env.CERT_PATH) ? env.CERT_PATH : undefined;
   const keyPath = given(env.KEY_PATH) ? env.KEY_PATH : undefined;
   if ((certPath === undefined) !== (keyPath === undefined)) {

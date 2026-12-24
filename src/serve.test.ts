@@ -240,7 +240,7 @@ test('given a certificate and key, Atrium serves HTTPS, and the chamber sees htt
 });
 
 test('Atrium\'s settings come from the environment, with defaults', async () => {
-  assert.deepEqual(await readServeOptions({}), { domain: 'localhost', port: 80, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: undefined, env: {} });
+  assert.deepEqual(await readServeOptions({}), { domain: 'atrium.localhost', port: 80, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: undefined, env: {} });
   const env = { ATRIUM_DOMAIN: 'Example.NET', ATRIUM_PORT: '8443', ATRIUM_DATA: 'some/data' };
   assert.deepEqual(await readServeOptions(env), {
     // A relative data folder is taken from where Atrium is started.
@@ -257,7 +257,7 @@ test('Atrium\'s settings come from the environment, with defaults', async () => 
   }
   assert.equal((await readServeOptions({ ATRIUM_PORT: '' })).port, 80);
   assert.equal((await readServeOptions({ ATRIUM_PORT: '0' })).port, 0);
-  assert.equal((await readServeOptions({ ATRIUM_DOMAIN: '' })).domain, 'localhost');
+  assert.equal((await readServeOptions({ ATRIUM_DOMAIN: '' })).domain, 'atrium.localhost');
   assert.equal((await readServeOptions({ ATRIUM_DATA: '' })).dataRoot, undefined);
   assert.equal((await readServeOptions({ CERT_PATH: '', KEY_PATH: '' })).tls, undefined);
   await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: '' }), /set together or not at all/);

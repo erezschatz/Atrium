@@ -28,7 +28,7 @@ built-ins and a router that runs on Node keeps its code.
    `workspace:*` dependencies and a `pnpm-workspace.yaml` pointing at both checkouts
    by relative paths. `pnpm install` there is the app's only install; it has no
    lockfile of its own. Add `node_modules/` to the app's `.gitignore`.
-2. **A `package.json`.** `name` (it becomes the hostname: `dentro.localhost`),
+2. **A `package.json`.** `name` (it becomes the hostname: `dentro.atrium.localhost`),
    `"type": "module"`, `"exports"` naming the chamber's module (`./mod.ts`), and
    `"atrium": {}`. Runtime dependencies in `dependencies`; what only tests use
    (Dentro's `jsdom`) in `devDependencies`, with `atrium` as `workspace:*` for the
@@ -63,7 +63,7 @@ built-ins and a router that runs on Node keeps its code.
    becomes `rmSync` from `node:fs`, in an `after`. Keep every test; Dentro kept 121 and
    added two.
 8. **Run it.** In the host, `ATRIUM_PORT=<fixed port> pnpm exec atrium dev`, then
-   `http://<name>.localhost:<port>/`.
+   `http://<name>.atrium.localhost:<port>/`.
 
 ## What was not obvious
 
@@ -82,7 +82,7 @@ const atrium: Atrium = { name: 'dentro', config: {}, dataDir };
 const context: RequestContext = { user: { name: 'local' } };
 
 await chamber.start!(atrium);
-const response = await chamber.fetch(new Request('http://dentro.localhost/api/recent'), context);
+const response = await chamber.fetch(new Request('http://dentro.atrium.localhost/api/recent'), context);
 ```
 
 Calling `start` twice with the same `dataDir` is how a test shows that what the chamber
@@ -104,7 +104,7 @@ accessor on `globalThis`. A test stub has to replace it with `Object.definePrope
 plain assignment may leave the runtime's own in place.
 
 **A new origin starts empty.** Under Atrium the app is served from
-`<name>.localhost:<port>`, not the port it had on its own, and the browser keeps
+`<name>.atrium.localhost:<port>`, not the port it had on its own, and the browser keeps
 `localStorage`, service workers and caches per origin. What the old origin held does
 not carry over, and code for a first visit runs for the first time: Dentro's came up as
 a blank page, a bug every earlier visit had skipped (fixed in its `c1114fb`). Open the

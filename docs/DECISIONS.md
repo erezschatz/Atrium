@@ -1190,3 +1190,23 @@ the file in its stack; colour is how Node shows it, not part of it. `node:util` 
 built-in, so nothing is added.
 
 Source: [tasks/18-the-tests-in-a-coloured-terminal.md](../tasks/18-the-tests-in-a-coloured-terminal.md)
+
+## D73 · 2026-12-24 · The default domain is `atrium.localhost`
+
+**Decision** — `ATRIUM_DOMAIN` defaults to `atrium.localhost`, so a chamber answers on
+`<name>.atrium.localhost` with nothing set. The rest of D25 is unchanged and restated:
+`ATRIUM_PORT` (default 443 with a certificate, 80 without), `CERT_PATH` and `KEY_PATH`
+(both or neither) are read from the environment by the command.
+**Rejected** — Keeping `localhost`, with the login handed from one hostname to the next
+and a cookie of its own per chamber.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation, after the
+trial above: Firefox and Chromium do not share a cookie set for `localhost` with its
+subdomains, and all three browsers share one set for `atrium.localhost`. Names under it
+resolve to the machine with no `/etc/hosts` entry, as D25 wanted. The hand-over would be
+more code in the login, for shorter local addresses. The cost is that a chamber's local
+address changes, so what a browser kept for `<name>.localhost` (`localStorage`, service
+workers, bookmarks) stays at the old one; `ATRIUM_DOMAIN=localhost` still gives it.
+
+Supersedes: D25
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)

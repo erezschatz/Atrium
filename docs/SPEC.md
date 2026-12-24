@@ -258,7 +258,7 @@ starts once per process.
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `ATRIUM_DOMAIN` | `localhost` | the domain chambers' default hostnames hang from; `*.localhost` resolves to this machine without any setup |
+| `ATRIUM_DOMAIN` | `atrium.localhost` | the domain chambers' default hostnames hang from; every name under `localhost` resolves to this machine without any setup. Plain `localhost` can be set, but Firefox and Chromium do not share a cookie across its subdomains (task 07) |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
 | `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on, in digits only (`1e3` stops the start); `0` picks a free one at every start |
 | `ATRIUM_ADDRESS` | `127.0.0.1` | the IP address of the one interface Atrium listens on (task 12). By default that is the loopback, under `atrium` and `atrium dev` alike: only this machine reaches a chamber. `0.0.0.0` is every IPv4 interface, `::` every interface; a name, `localhost` included, stops the start |
@@ -281,7 +281,7 @@ chamber runs without Atrium. In the host's folder, `pnpm exec atrium dev` is the
 own start, kept running while the chambers are written:
 
 - it mounts and serves every chamber the host lists, as `atrium` does, at
-  `http://<name>.localhost:<port>/`. With no `ATRIUM_PORT` the port is a free one the
+  `http://<name>.atrium.localhost:<port>/`. With no `ATRIUM_PORT` the port is a free one the
   system gives: taken once, printed in the `mounted` lines, and kept each time Atrium
   is started again, so the open page stays where it is. It differs from one run of
   `atrium dev` to the next, and a browser keeps a page's own storage (`localStorage`, a

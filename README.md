@@ -39,7 +39,7 @@ names another of its addresses. Ctrl-C stops every chamber and then Atrium.
 
 While a chamber is written, the same host runs it: `pnpm exec atrium dev` in the host's
 folder serves the chambers on a free port, printed at the start
-(`http://<name>.localhost:<port>/`), and starts Atrium again on the same port whenever
+(`http://<name>.atrium.localhost:<port>/`), and starts Atrium again on the same port whenever
 a file of a chamber changes. `ATRIUM_PORT` fixes the port. A chamber has no install of its own;
 the host's `pnpm-workspace.yaml` points at the folder it is written in, and its tests
 and type check run on the host's install.
