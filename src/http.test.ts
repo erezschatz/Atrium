@@ -76,7 +76,7 @@ const upstream = createServer((socket) => { socket.on('error', () => {}); });
 
 before(async () => {
   host = await makeHost([{ name: 'watching', dependencies: {}, source: watching }]);
-  atrium = await startAtrium(host, { domain: 'test.local', port: 0 });
+  atrium = await startAtrium(host, { domain: 'test.local', login: 'stand-in', port: 0 });
   await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
   seen.upstream = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/`;
 });
@@ -216,7 +216,7 @@ test('an error the chamber throws while the client is still there is a 500 and l
 });
 
 test('a stop that cuts the connection of a chamber still working aborts its signal, and its throwing what the signal gave it is not logged as failed', async (t) => {
-  const cut = await startAtrium(host, { domain: 'test.local', port: 0, stopWaitMs: 100 });
+  const cut = await startAtrium(host, { domain: 'test.local', login: 'stand-in', port: 0, stopWaitMs: 100 });
   const lines = logged(t);
   seen.aborted = undefined;
   const { socket } = await open('/throws', cut.port);

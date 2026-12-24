@@ -4,9 +4,9 @@ When this file and the code disagree, fix one of them in the same commit.
 
 Written 2026-12-09 at kickoff (`tasks/00-skeleton-and-documentation.md`) and kept true
 since. What runs today is described as it runs: the runtime and its API, `atrium dev`,
-and Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16). What is still
-to be built says so and names its task: the login (07), Domo (08) and bundled fronts
-(09). Each open point names the task that settles it, or is a line of `docs/PLAN.md`
+Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16), and the login
+(task 07). What is still to be built says so and names its task: Domo (08) and bundled
+fronts (09). Each open point names the task that settles it, or is a line of `docs/PLAN.md`
 under *Not in scope*.
 
 ## Why this project exists
@@ -86,7 +86,8 @@ the Mac alone, and a host made again resolves them anew (task 17).
 ```
 
 **What a chamber's package says.** An `atrium` field in its `package.json` (an object,
-empty for now; an array, `null` or a string does not count) marks it as a chamber. Its
+often empty; an array, `null` or a string does not count) marks it as a chamber. The one
+thing it can hold is `public` (*What is public*, below). Its
 `exports` names a TypeScript module whose default export is the chamber: as a string, or
 under `"."`, `"import"`, `"node"` or `"default"`. Task 03 gives that default export its
 shape.
@@ -209,6 +210,42 @@ domain included, is answered 404 and reaches no chamber (Domo takes the bare dom
 task 08). A request whose `Host` header no URL can be made of, such as one with port
 99999, is answered 400, reaches no chamber and is not logged (task 16).
 
+**The login** (task 07). One name and password, `ATRIUM_USER` and `ATRIUM_PASS`, for
+every chamber. The login page is `/login` on the bare domain, `ATRIUM_DOMAIN`; `/login`
+and `/logout` there are Atrium's own, and on a chamber's hostname they are the chamber's.
+
+- A page opened without a session (a request whose `Accept` names `text/html`) is
+  sent to the login, and back to its address afterwards; one that was posted leads back
+  to the chamber's front page. Any other request is answered 401 with the header
+  `X-Atrium-Login-Required: 1`. Atrium adds nothing to a chamber's pages, so what a page
+  left open does at a 401 is the chamber's to say. A browser sends no cookie with a CORS
+  preflight, so that is a 401 too: a page of one chamber cannot make a call that needs
+  one to another private chamber.
+- The session is a random id in the cookie `atrium_session`, set for the domain, which
+  the browser sends to every chamber under it; `HttpOnly`, `SameSite=Lax`, and `Secure`
+  over https. Atrium keeps a hash of each id, its name and its end in
+  `<data folder>/.atrium/sessions.json`, so a login outlives a restart.
+- A session lasts seven days from its last renewal; one in use is renewed at most once
+  a day. `/login` shows someone logged in a button that ends that session alone. To end
+  them all, after a changed password for one, delete the file while Atrium is stopped.
+  A changed `ATRIUM_USER` ends them by itself. A file that does not hold sessions stops
+  the start with a line naming it.
+
+**What is public** (task 07). Nothing is served without a login unless it is listed:
+
+```json
+"atrium": { "public": ["blog"] }
+"atrium": { "public": ["/manifest.json", "/icon-192.png"] }
+```
+
+The first, in the host's `package.json`, names chambers that are public as a whole. The
+second, in a chamber's, lists paths of its own served to anyone, for `GET` and `HEAD`: a
+browser may ask for an app's manifest and icons without the cookie, and an app is not
+installable without them. A path is compared whole, without the query. A public chamber
+is still told who is asking when they have logged in. A chamber on a hostname outside
+the domain, where the cookie does not reach, has to be a public one; if it is not, or
+if either list names something wrong, the start stops with a line saying so.
+
 **The runtime API** (task 04). Atrium hands each chamber its own services; a chamber
 imports nothing from Atrium but types, `import type { Chamber } from 'atrium'`, from
 `src/api.ts`, and lists `atrium` among its development dependencies for them. This
@@ -233,7 +270,7 @@ export default {
   },
   async fetch(request, { user }) {
     if (request.method === 'POST') note = await request.text();
-    return new Response(`${note}, ${user.name}\n`);
+    return new Response(`${note}, ${user?.name ?? 'whoever you are'}\n`);
   },
 } satisfies Chamber;
 ```
@@ -246,24 +283,27 @@ export default {
 | `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only |
 | `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
 | `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
-| `fetch(request, { user })` | the request and who made it, a `User` |
-| `User` | `{ name }`. Until the login of task 07, every request's user is the stand-in, named `local` |
+| `fetch(request, { user })` | the request and who made it, a `User`; `undefined` only where Atrium serves someone who has not logged in: a public chamber or a public path |
+| `User` | `{ name }`: the name that logged in, or under `atrium dev` the stand-in, named `local` |
 
 A chamber's module is imported once per process: state it keeps at module level lasts
 across a `close` and a new start in the same process, as in the tests. The command
 starts once per process.
 
 **Atrium's own settings,** from the environment, under Deno Atrium's names
-(`ATRIUM_ADDRESS`, `ATRIUM_DATA` and `ATRIUM_STOP_WAIT` are new here):
+(`ATRIUM_ADDRESS`, `ATRIUM_DATA` and `ATRIUM_STOP_WAIT` are new here; its
+`ATRIUM_SECRET` is no longer read):
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `ATRIUM_DOMAIN` | `atrium.localhost` | the domain chambers' default hostnames hang from; every name under `localhost` resolves to this machine without any setup. Plain `localhost` can be set, but Firefox and Chromium do not share a cookie across its subdomains (task 07) |
+| `ATRIUM_DOMAIN` | `atrium.localhost` | the domain chambers' default hostnames hang from; every name under `localhost` resolves to this machine without any setup. Plain `localhost` can be set, but Firefox and Chromium do not share a cookie across its subdomains, so there a login does not reach the chambers (task 07) |
+| `ATRIUM_PASS` | none: without it `atrium` does not start | the password of the login; `atrium dev` needs none |
+| `ATRIUM_USER` | `admin` | the name that logs in, and the one chambers are given |
 | `CERT_PATH`, `KEY_PATH` | unset | a certificate and key in PEM: given both, Atrium serves HTTPS; given neither, plain HTTP |
 | `ATRIUM_PORT` | 443 with a certificate, 80 without; a free one under `atrium dev` | the one port Atrium listens on, in digits only (`1e3` stops the start); `0` picks a free one at every start |
 | `ATRIUM_ADDRESS` | `127.0.0.1` | the IP address of the one interface Atrium listens on (task 12). By default that is the loopback, under `atrium` and `atrium dev` alike: only this machine reaches a chamber. `0.0.0.0` is every IPv4 interface, `::` every interface; a name, `localhost` included, stops the start |
 | `ATRIUM_STOP_WAIT` | unset; `1` under `atrium dev` | how many seconds a stop waits for requests not yet answered (task 13). Unset, it waits for all of them, and a response that never ends holds the stop until a second signal. Set, the connections of those still unanswered when it has passed are cut, with a line saying how many, and the chambers are then stopped. A request still unanswered then, slow or never to be answered, is no longer waited for, so its chamber's `stop` can run while that `fetch` is pending. `0` cuts at once; only spaces counts as unset |
-| `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder; a relative path is taken from where Atrium is started |
+| `ATRIUM_DATA` | `data` in the host's folder | the folder that holds each chamber's data folder, and Atrium's own, `.atrium`, with the sessions; a relative path is taken from where Atrium is started |
 
 Each of these set to an empty string counts as not set, as a shell's `ATRIUM_PORT=`
 leaves it, and takes its default (task 16); `atrium dev` reads them the same way.
@@ -303,9 +343,11 @@ own start, kept running while the chambers are written:
 - Ctrl-C stops the chambers and then Atrium, as for `atrium`; a second one ends a stop
   that hangs. One that arrives while a change is replacing the chambers lets their stop
   finish and starts nothing;
-- the user is the stand-in. Until the login of task 07 that is so for `atrium` too,
-  which is why both listen on the loopback unless `ATRIUM_ADDRESS` says otherwise: a
-  chamber open to the network would be open to anyone on it, as the stand-in.
+- nobody logs in: every request's user is the stand-in, on public chambers and paths
+  too, so what a chamber does for someone not logged in shows only under `atrium`. With
+  `ATRIUM_ADDRESS` set, a chamber under `atrium dev` is open to anyone on that network,
+  as the stand-in. `atrium dev` starts its child as `atrium --stand-in`, which is the
+  plain command without the login.
 
 **Developing a chamber.** On that machine the host's `pnpm-workspace.yaml` names the
 checkouts the work is done in, such as `../dev/Dentro`. A chamber has no install and no
@@ -321,7 +363,7 @@ What an app on Deno changes to become a chamber, from Dentro's conversion:
 ## Architecture (intended)
 
 ```
-node:http / node:https → Request → login and session → dispatch by hostname → chamber handler → Response
+node:http / node:https → dispatch by hostname → Request → login and session → chamber handler → Response
 ```
 
 Each chamber answers on its own hostname, as in Deno Atrium; the maintainer kept that in
@@ -334,11 +376,15 @@ chambers out of each other's browser state.
 
 | File | What it is |
 | --- | --- |
-| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT`, `SIGTERM` or `SIGHUP` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`; any other argument is refused |
+| `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT`, `SIGTERM` or `SIGHUP` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`, which starts `atrium --stand-in`; any other argument is refused |
 | `src/dev.ts` | `atrium dev`: runs the command as a child process, watches the folders of the host's workspace dependencies, Atrium's source and the host's `package.json`, and starts the child again on a change; passes signals on to it |
 | `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
 | `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
 | `src/runtime.ts` | each chamber's services: its `config`, its data folder, starting and stopping, and the stand-in user |
+| `src/login.ts` | the login: its own pages' answers, the cookie, and who is let through to a chamber or turned away |
+| `src/login-page.ts` | the HTML of the login's two pages |
+| `src/sessions.ts` | the sessions and the file they are kept in |
+| `src/access.ts` | what is public, from the host's and the chambers' `atrium.public`, and the refusal of a chamber the login cannot reach |
 | `src/faults.ts` | which chamber's code is running (`asChamber`, `chamberRunning`), kept by Node across timers and promises, so that an error nothing caught can be put to its chamber |
 | `src/hostnames.ts` | gives each chamber its hostname from the domain and the host's `atrium.hostnames` |
 | `src/http.ts` | the conversions between `node:http` and the Fetch API's `Request` and `Response` |

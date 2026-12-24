@@ -14,7 +14,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [04-the-runtime-api](../tasks/04-the-runtime-api.md) — The runtime API · done
 - [05-atrium-dev](../tasks/05-atrium-dev.md) — `atrium dev` · done
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber · done
-- [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · recorded, 6 boxes open
+- [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · recorded, 1 box open
 - [08-domo](../tasks/08-domo.md) — Domo
 - [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
 - [10-final-run](../tasks/10-final-run.md) — Final run

@@ -5,15 +5,17 @@
 //   import type { Chamber } from 'atrium';
 //   export default { start(atrium) { ... }, fetch(request, { user }) { ... } } satisfies Chamber;
 
-// Who made a request. Until the login of task 07, every request is made by the
-// stand-in, whose name is "local".
+// Who made a request: whoever logged in. Under `atrium dev` nobody logs in, and
+// every request is made by the stand-in, whose name is "local".
 export type User = {
   name: string;
 };
 
 // The second argument of `fetch`.
 export type RequestContext = {
-  user: User;
+  // Undefined only for what is served without a login, a public chamber or a
+  // public path, when whoever asks has not logged in.
+  user: User | undefined;
 };
 
 // What `start` is given: this chamber's services, and nobody else's.

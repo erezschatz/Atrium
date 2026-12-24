@@ -20,11 +20,13 @@ after(async () => {
 // Atrium, not this repository's file.
 const commandIn = (host: string): string => join(host, 'node_modules', '.bin', 'atrium');
 const env = { ...process.env, ATRIUM_DOMAIN: 'test.local', ATRIUM_PORT: '0' };
+// These tests are of the command, not of the login, so they start it as `atrium
+// dev` does; the login's own test below starts it plain.
 
 // Starts the command and collects what it prints until it says it is listening.
-const startIn = (host: string, more: NodeJS.ProcessEnv = {}): Promise<{ child: ChildProcess; lines: string[]; port: number }> =>
+const startIn = (host: string, more: NodeJS.ProcessEnv = {}, args = ['--stand-in']): Promise<{ child: ChildProcess; lines: string[]; port: number }> =>
   new Promise((resolve, reject) => {
-    const child = spawn(commandIn(host), [], { cwd: host, env: { ...env, ...more } });
+    const child = spawn(commandIn(host), args, { cwd: host, env: { ...env, ...more } });
     started.push(child);
     const lines: string[] = [];
     let pending = '';
@@ -73,6 +75,15 @@ test('run in a host, the installed command serves each chamber on its hostname',
   assert.equal(await get(port, 'chamber-c.test.local'), '404 No chamber answers on chamber-c.test.local\n');
 });
 
+test('run plain, the command serves no chamber without a login, and does not start without a password', async () => {
+  const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: answering('chamber-a') }]);
+  const { port } = await startIn(host, { ATRIUM_PASS: 'secret' }, []);
+  assert.equal(await get(port, 'chamber-a.test.local'), '401 Log in first: http://test.local/login?next=http%3A%2F%2Fchamber-a.test.local%2F\n');
+  const without = spawnSync(commandIn(host), [], { cwd: host, env: { ...env, ATRIUM_PASS: '' }, encoding: 'utf8' });
+  assert.equal(without.status, 1);
+  assert.equal(without.stderr, 'atrium: ATRIUM_PASS is not set: it is the password of the login. `atrium dev` needs none\n');
+});
+
 test('run in a host with no chambers, the command says so and still listens', async () => {
   const { lines, port } = await startIn(await makeHost([]));
   assert.deepEqual(lines, [
@@ -84,7 +95,7 @@ test('run in a host with no chambers, the command says so and still listens', as
 test('run in a host with a dependency not installed, the command says which and fails', async () => {
   const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: answering('chamber-a') }]);
   await rm(join(host, 'node_modules', 'chamber-a'));
-  const result = spawnSync(commandIn(host), [], { cwd: host, env, encoding: 'utf8' });
+  const result = spawnSync(commandIn(host), ['--stand-in'], { cwd: host, env, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
   // The command runs with the host as its working folder, which it sees by its real path.
@@ -98,7 +109,7 @@ test('a package.json that does not parse, the host\'s or a chamber\'s, stops the
   for (const file of [join(where, 'package.json'), join(where, 'chambers', 'chamber-a', 'package.json')]) {
     const good = await readFile(file, 'utf8');
     await writeFile(file, '{ "name": ');
-    const result = spawnSync(commandIn(host), [], { cwd: host, env, encoding: 'utf8' });
+    const result = spawnSync(commandIn(host), ['--stand-in'], { cwd: host, env, encoding: 'utf8' });
     await writeFile(file, good);
     assert.equal(result.status, 1, file);
     assert.equal(result.stdout, '', file);
@@ -111,14 +122,14 @@ test('a package.json that does not parse, the host\'s or a chamber\'s, stops the
 test('a port already in use stops the command with a line saying so', async () => {
   const host = await makeHost([]);
   const { port } = await startIn(host);
-  const result = spawnSync(commandIn(host), [], { cwd: host, env: { ...env, ATRIUM_PORT: String(port) }, encoding: 'utf8' });
+  const result = spawnSync(commandIn(host), ['--stand-in'], { cwd: host, env: { ...env, ATRIUM_PORT: String(port) }, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`^atrium: listen EADDRINUSE: address already in use 127\\.0\\.0\\.1:${port}\\n`));
 });
 
 test('an ATRIUM_ADDRESS that is no address stops the command with a line naming it', async () => {
   const host = await makeHost([]);
-  const result = spawnSync(commandIn(host), [], { cwd: host, env: { ...env, ATRIUM_ADDRESS: 'everywhere' }, encoding: 'utf8' });
+  const result = spawnSync(commandIn(host), ['--stand-in'], { cwd: host, env: { ...env, ATRIUM_ADDRESS: 'everywhere' }, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
   assert.equal(result.stderr, 'atrium: ATRIUM_ADDRESS is not an IP address: everywhere\n');
@@ -180,7 +191,7 @@ export default {
 
 test('a signal while the chambers start is kept: once started, each is stopped and the command exits 0', async () => {
   const host = await makeHost([{ name: 'chamber-a', dependencies: {}, source: slowChamber(500, 0) }]);
-  const child = spawn(commandIn(host), [], { cwd: host, env });
+  const child = spawn(commandIn(host), ['--stand-in'], { cwd: host, env });
   started.push(child);
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));
   await written(join(host, 'data', 'chamber-a', 'starting'));

@@ -1,6 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { publicPathsOf } from './access.ts';
 import type { Atrium, RequestContext } from './api.ts';
 import { asChamber } from './faults.ts';
 
@@ -19,6 +20,8 @@ export type MountedChamber = {
   dir: string;
   // The file the chamber's package exports.
   entry: string;
+  // The paths it serves without a login.
+  publicPaths: Set<string>;
   // Its default export, whole; `fetch` is the part Atrium calls.
   module: unknown;
   fetch: ChamberFetch;
@@ -111,7 +114,9 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
   for (const name of await findChambers(hostRoot)) {
     // The real path leaves node_modules, which is where Node strips types.
     const dir = await realpath(join(hostRoot, 'node_modules', name));
-    const exported = entryOf((await readDependency(hostRoot, name)).exports);
+    const packageJson = await readDependency(hostRoot, name);
+    const publicPaths = publicPathsOf(name, packageJson.atrium);
+    const exported = entryOf(packageJson.exports);
     if (exported === undefined) {
       throw new Error(`chamber ${name} (${dir}) exports no module: set "exports" in its package.json`);
     }
@@ -137,6 +142,7 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
       name,
       dir,
       entry,
+      publicPaths,
       module: loaded.default,
       fetch,
       start: methodOf(loaded.default, 'start') as MountedChamber['start'],

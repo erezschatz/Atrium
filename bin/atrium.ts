@@ -25,7 +25,9 @@ if (args.length === 1 && args[0] === 'dev') {
   }
   await new Promise(() => {});
 }
-if (args.length > 0) {
+// What `atrium dev` starts its child with: nobody logs in.
+const standIn = args.length === 1 && args[0] === '--stand-in';
+if (args.length > 0 && !standIn) {
   console.error(`atrium: unknown arguments: ${args.join(' ')}. Run atrium, or atrium dev, in a host's folder.`);
   process.exit(1);
 }
@@ -87,7 +89,7 @@ process.on('uncaughtException', onFault('an uncaught exception'));
 process.on('unhandledRejection', onFault('a rejected promise that nothing handles'));
 
 try {
-  atrium = await startAtrium(process.cwd(), await readServeOptions(process.env));
+  atrium = await startAtrium(process.cwd(), await readServeOptions(process.env, standIn));
 } catch (error) {
   // A host that is not installed, a chamber that fails, a port in use: the
   // person's to fix. The message says what; the cause is kept for a chamber's own error.

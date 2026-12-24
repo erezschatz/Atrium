@@ -103,6 +103,15 @@ from 60 s to 0.4 s.
 accessor on `globalThis`. A test stub has to replace it with `Object.defineProperty`;
 plain assignment may leave the runtime's own in place.
 
+**An installable app names its manifest and icons.** Behind the login a browser may be
+refused them, since it can ask for a manifest without the cookie. The chamber lists them
+in its `package.json`: `"atrium": { "public": ["/manifest.json", "/icon-192.png"] }`.
+
+**A service worker must not keep the way to the login.** Without a session a page's
+request is answered with a redirect, and an API's with a 401. A worker that sends page
+requests on and stores every answer stores that redirect as its offline page (the Cache
+API took one in Safari and Firefox, task 07). Store an answer only when `response.ok`.
+
 **A new origin starts empty.** Under Atrium the app is served from
 `<name>.atrium.localhost:<port>`, not the port it had on its own, and the browser keeps
 `localStorage`, service workers and caches per origin. What the old origin held does

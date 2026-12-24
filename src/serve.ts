@@ -3,11 +3,14 @@ import { createServer as createHttpServer, type IncomingMessage, type ServerResp
 import { createServer as createHttpsServer } from 'node:https';
 import { isIP, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
+import { checkReachable, publicChambersOf } from './access.ts';
 import { mountChambers, readHost, type MountedChamber } from './chambers.ts';
 import { asChamber } from './faults.ts';
 import { assignHostnames, hostnamesOf } from './hostnames.ts';
 import { sendResponse, toRequest } from './http.ts';
-import { servicesFor, standInUser, startChambers, stopChambers } from './runtime.ts';
+import { doorFor, openDoor, type Door, type Login } from './login.ts';
+import { servicesFor, startChambers, stopChambers } from './runtime.ts';
+import { openSessions } from './sessions.ts';
 
 // Atrium owns the one server. It listens once, over HTTPS when it is given a
 // certificate, or over plain HTTP behind a proxy, and hands each request to the
@@ -20,6 +23,9 @@ export const loopback = '127.0.0.1';
 export type ServeOptions = {
   domain: string;
   port: number;
+  // The one name and password, or no login at all. It has no default: leaving it
+  // out must not be a way to serve every chamber to anyone.
+  login: Login | 'stand-in';
   // The address of the interface to listen on; default the loopback.
   address?: string;
   tls?: { cert: string; key: string };
@@ -41,7 +47,7 @@ const given = (value: string | undefined): value is string => value !== undefine
 // labels because one login has to reach every chamber, and Firefox and Chromium do
 // not share a cookie set for plain `localhost` with its subdomains.
 
-export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOptions> => {
+export const readServeOptions = async (env: NodeJS.ProcessEnv, standIn = false): Promise<ServeOptions> => {
   const domain = (given(env.ATRIUM_DOMAIN) ? env.ATRIUM_DOMAIN : 'atrium.localhost').toLowerCase();
   const certPath = given(env.CERT_PATH) ? env.CERT_PATH : undefined;
   const keyPath = given(env.KEY_PATH) ? env.KEY_PATH : undefined;
@@ -69,7 +75,14 @@ export const readServeOptions = async (env: NodeJS.ProcessEnv): Promise<ServeOpt
   }
   const stopWaitMs = stopWait === undefined ? undefined : Math.round(stopWait * 1000);
   const dataRoot = given(env.ATRIUM_DATA) ? resolve(env.ATRIUM_DATA) : undefined;
-  return { domain, port, address, tls, stopWaitMs, dataRoot, env };
+  const loginOf = (): Login => {
+    if (!given(env.ATRIUM_PASS)) {
+      throw new Error('ATRIUM_PASS is not set: it is the password of the login. `atrium dev` needs none');
+    }
+    return { user: given(env.ATRIUM_USER) ? env.ATRIUM_USER : 'admin', password: env.ATRIUM_PASS };
+  };
+  const login = standIn ? 'stand-in' : loginOf();
+  return { domain, port, login, address, tls, stopWaitMs, dataRoot, env };
 };
 
 const notFound = (hostname: string): Response =>
@@ -78,8 +91,8 @@ const notFound = (hostname: string): Response =>
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });
 
-const failed = (): Response =>
-  new Response('The chamber failed on this request\n', {
+const failed = (who: string): Response =>
+  new Response(`${who} failed on this request\n`, {
     status: 500,
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });
@@ -132,26 +145,45 @@ const settledWithin = async (work: Promise<unknown>, ms: number): Promise<boolea
 // answered, which a chamber's stop must wait for.
 type Traffic = { closing: boolean; pending: Set<Promise<void>> };
 
-const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traffic: Traffic) =>
+// Whether a request is served to someone who has not logged in.
+const isPublic = (publicChambers: Set<string>, chamber: MountedChamber, request: Request): boolean =>
+  publicChambers.has(chamber.name)
+  || ((request.method === 'GET' || request.method === 'HEAD') && chamber.publicPaths.has(new URL(request.url).pathname));
+
+const handlerFor = (routes: Map<string, MountedChamber>, publicChambers: Set<string>, door: Door, overTls: boolean, traffic: Traffic) =>
   async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
     const hostname = hostnameOf(incoming);
     const chamber = routes.get(hostname);
     let response: Response;
     let request: Request | undefined;
+    let cookie: string | undefined;
     if (traffic.closing) {
       // A request on a connection that was already open when closing began.
       response = shuttingDown();
     } else if (hostIsBad(incoming)) {
       response = badHost(incoming.headers.host ?? '');
+    } else if (door.isOwn(hostname, incoming.url ?? '/')) {
+      try {
+        response = await door.answer(toRequest(incoming, outgoing, schemeOf(incoming, overTls)));
+      } catch (error) {
+        console.error(`atrium: the login failed on ${incoming.method} ${hostname}${incoming.url}`, error);
+        response = failed('The login');
+      }
     } else if (chamber === undefined) {
       response = notFound(hostname);
     } else {
       try {
         const asked = toRequest(incoming, outgoing, schemeOf(incoming, overTls));
         request = asked;
-        response = await asChamber(chamber.name, () => chamber.fetch(asked, { user: standInUser }));
-        if (!(response instanceof Response)) {
-          throw new Error(`fetch returned ${typeof response}, not a Response`);
+        const visitor = door.admit(asked, isPublic(publicChambers, chamber, asked));
+        if (visitor instanceof Response) {
+          response = visitor;
+        } else {
+          cookie = visitor.cookie;
+          response = await asChamber(chamber.name, () => chamber.fetch(asked, { user: visitor.user }));
+          if (!(response instanceof Response)) {
+            throw new Error(`fetch returned ${typeof response}, not a Response`);
+          }
         }
       } catch (error) {
         // A chamber told that whoever asked has gone may stop by throwing what
@@ -162,11 +194,11 @@ const handlerFor = (routes: Map<string, MountedChamber>, overTls: boolean, traff
         if (!heeded) {
           console.error(`chamber ${chamber.name} failed on ${incoming.method} ${hostname}${incoming.url}`, error);
         }
-        response = failed();
+        response = failed('The chamber');
       }
     }
     try {
-      const whole = await sendResponse(outgoing, response, incoming.method === 'HEAD');
+      const whole = await sendResponse(outgoing, response, incoming.method === 'HEAD', cookie);
       // A closed tab, a reload, or a stop that cut the connection: said in one
       // line, since it is an ordinary event and no fault of the chamber's.
       if (!whole) console.error(`response to ${incoming.method} ${hostname}${incoming.url} not completed: the connection closed first`);
@@ -188,12 +220,21 @@ export type RunningAtrium = {
 
 export const startAtrium = async (hostRoot: string, options: ServeOptions): Promise<RunningAtrium> => {
   const mounted = await mountChambers(hostRoot);
-  const routes = assignHostnames(mounted, options.domain, hostnamesOf(await readHost(hostRoot)));
-  const services = await servicesFor(mounted, options.env ?? {}, options.dataRoot ?? join(hostRoot, 'data'));
+  const host = await readHost(hostRoot);
+  const domain = options.domain.toLowerCase();
+  const routes = assignHostnames(mounted, domain, hostnamesOf(host));
+  const publicChambers = publicChambersOf(host, mounted);
+  checkReachable(routes, domain, publicChambers);
+  const dataRoot = options.dataRoot ?? join(hostRoot, 'data');
+  const services = await servicesFor(mounted, options.env ?? {}, dataRoot);
+  // Beside the chambers' folders, under a name no package can have.
+  const door = options.login === 'stand-in'
+    ? openDoor
+    : doorFor(options.login, domain, await openSessions(join(dataRoot, '.atrium', 'sessions.json')));
   // Every chamber has started before the first request can arrive.
   await startChambers(mounted, services);
   const traffic: Traffic = { closing: false, pending: new Set() };
-  const handler = handlerFor(routes, options.tls !== undefined, traffic);
+  const handler = handlerFor(routes, publicChambers, door, options.tls !== undefined, traffic);
   const listener = (incoming: IncomingMessage, outgoing: ServerResponse): void => {
     // The handler answers every failure itself, so it never rejects.
     const answered = handler(incoming, outgoing);

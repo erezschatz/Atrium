@@ -9,7 +9,8 @@ import { readHost } from './chambers.ts';
 // while its chambers are written. It runs the plain command as a child process
 // and starts it again whenever a file of a chamber, of Atrium or the host's
 // package.json changes. A chamber is replaced by a new process, never inside a
-// running one, so a restart is exactly what a start on the server is.
+// running one, so a restart is what a start on the server is, but for the login:
+// `--stand-in` has every request be the stand-in's.
 
 const atriumRoot = join(import.meta.dirname, '..');
 const command = join(atriumRoot, 'bin', 'atrium.ts');
@@ -151,7 +152,7 @@ export const runDev = async (hostRoot: string, env: NodeJS.ProcessEnv): Promise<
     for (const folder of await watchedFolders(hostRoot)) watchFolder(folder, true);
     // Its own process group, so that Ctrl-C in a terminal reaches this process
     // alone and the child gets each signal once, from here.
-    const running = spawn(process.execPath, [command], {
+    const running = spawn(process.execPath, [command, '--stand-in'], {
       cwd: hostRoot,
       env: childEnv,
       stdio: ['ignore', 'inherit', 'inherit'],

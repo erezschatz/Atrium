@@ -140,6 +140,8 @@ export const sendResponse = async (
   outgoing: ServerResponse,
   response: Response,
   isHead: boolean,
+  // A cookie of Atrium's own, sent beside the chamber's.
+  cookie?: string,
 ): Promise<boolean> => {
   if (outgoing.destroyed) {
     // Gone while the chamber was still working; nothing will read its body.
@@ -153,7 +155,7 @@ export const sendResponse = async (
     if (name === 'set-cookie') continue;
     outgoing.setHeader(name, value);
   }
-  const cookies = response.headers.getSetCookie();
+  const cookies = [...response.headers.getSetCookie(), ...(cookie === undefined ? [] : [cookie])];
   if (cookies.length > 0) outgoing.setHeader('set-cookie', cookies);
   if (isHead || response.body === null) {
     outgoing.end();

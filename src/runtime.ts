@@ -8,7 +8,7 @@ import { asChamber } from './faults.ts';
 // data folder, its start and stop, and who is making a request.
 
 // Atrium's own settings; never part of a chamber's config, whatever its name.
-const atriumSettings = new Set(['ATRIUM_DOMAIN', 'ATRIUM_PORT', 'ATRIUM_ADDRESS', 'ATRIUM_DATA', 'ATRIUM_STOP_WAIT', 'CERT_PATH', 'KEY_PATH']);
+const atriumSettings = new Set(['ATRIUM_DOMAIN', 'ATRIUM_PORT', 'ATRIUM_ADDRESS', 'ATRIUM_DATA', 'ATRIUM_STOP_WAIT', 'ATRIUM_USER', 'ATRIUM_PASS', 'CERT_PATH', 'KEY_PATH']);
 
 // A chamber's short name, as its default hostname uses it: @scope/name is name.
 export const shortNameOf = (packageName: string): string => packageName.split('/').pop() ?? packageName;
@@ -88,5 +88,5 @@ export const startChambers = async (chambers: MountedChamber[], services: Map<st
   }
 };
 
-// The identity every request carries until the login of task 07 answers for real.
+// The identity every request carries under `atrium dev`, where nobody logs in.
 export const standInUser: User = Object.freeze({ name: 'local' });

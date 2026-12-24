@@ -45,10 +45,10 @@ Deno.serve → authMiddleware → registry.dispatch → chamber.fetch
 | A chamber running standalone | `if (import.meta.main)` block in the chamber's `mod.ts` | **dropped** — replaced by `atrium dev` (task 05) |
 | Serving and TLS | `Deno.serve`, with `CERT_PATH` / `KEY_PATH`, or plain HTTP behind a proxy; `X-Forwarded-Proto` respected | **ported** (task 03) |
 | Config | `Deno.env.get` in Atrium and in every chamber | **ported** for Atrium; for chambers replaced by the runtime's config (task 04) |
-| Login and sessions | one username and password from the environment; a stateless signed token (`expiry.HMAC-SHA256(expiry)`), seven days, HttpOnly cookie on `.ATRIUM_DOMAIN` | **ported** (task 07); the token's shape is **open** there, since the old one carried no identity (old task 07) |
-| Chambers on unrelated domains are public | auth skipped when the hostname is outside `ATRIUM_DOMAIN` | **open** (task 07) |
-| Public-asset bypass | images, fonts, `/manifest.json`, `/sw.js` pass auth by extension or name | **open** (task 07; old task 08 questioned it) |
-| Session-check script | injected into every HTML response, buffering the whole body | **open** (task 07; old tasks 13 and 14 questioned it) |
+| Login and sessions | one username and password from the environment; a stateless signed token (`expiry.HMAC-SHA256(expiry)`), seven days, HttpOnly cookie on `.ATRIUM_DOMAIN` | **ported** (task 07); the token's shape **dropped** — "A session is a random id, kept by Atrium in a file" (old task 07) |
+| Chambers on unrelated domains are public | auth skipped when the hostname is outside `ATRIUM_DOMAIN` | **dropped** — "A chamber is public only where the host says so" (task 07) |
+| Public-asset bypass | images, fonts, `/manifest.json`, `/sw.js` pass auth by extension or name | **dropped** — "A chamber lists the paths it serves without a login" (task 07; old task 08) |
+| Session-check script | injected into every HTML response, buffering the whole body | **dropped** — "No script is put into chambers' pages" (task 07; old tasks 06, 13 and 14) |
 | Static and SPA handlers | `core/static.ts`, used by chambers | **ported** as a runtime service (task 09) |
 | Domo | built-in chamber at `ATRIUM_DOMAIN`: launcher, file manager, app launching on the host | **ported** (task 08) |
 | `variants/mandy/` | files to drop into a Mandy clone | **dropped** — Mandy is not a chamber |

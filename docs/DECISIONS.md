@@ -1210,3 +1210,92 @@ workers, bookmarks) stays at the old one; `ATRIUM_DOMAIN=localhost` still gives 
 Supersedes: D25
 
 Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D74 · 2026-12-24 · A session is a random id, kept by Atrium in a file
+
+**Decision** — The cookie `atrium_session` holds 256 random bits. Atrium keeps a hash of
+them, the name that logged in and when the session ends, in
+`<data folder>/.atrium/sessions.json`. A session lasts seven days and is renewed when it
+is used, at most once a day. The login page has a button that ends the session it is
+shown to.
+**Rejected** — Deno Atrium's signed token (its D15), with the name and a nonce added:
+nothing to keep, but no session could be ended alone. `ATRIUM_SECRET`, which only
+signing needs. Sessions in memory, which a restart would end. A database.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. A cookie
+copied off one machine was good for a week with no way to say otherwise (old task 07).
+The hash is so that whoever reads the file, or a backup of it, cannot log in with it.
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D75 · 2026-12-24 · A chamber is public only where the host says so
+
+**Decision** — The host's `atrium.public` names the chambers served without a login. A
+chamber on a hostname outside `ATRIUM_DOMAIN` that is not named there stops the start,
+under `atrium dev` as well.
+**Rejected** — Deno Atrium D16: public because the hostname is outside the domain. The
+chamber saying it of itself.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. The cookie
+cannot reach another domain, so such a chamber is public or useless, and which is said
+rather than guessed from a hostname. An app under the domain can be public too, which
+the promise asks. It is a fact of the deployment, as the hostname is (D24).
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D76 · 2026-12-24 · A chamber lists the paths it serves without a login
+
+**Decision** — A chamber's own `atrium.public` lists whole paths, served to anyone for
+`GET` and `HEAD`.
+**Rejected** — Deno Atrium D11: images, fonts and three file names, in every chamber.
+Reading the manifest's list of icons. Patterns.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. By extension,
+every picture a chamber serves was readable by anyone, which nobody had declared (old
+task 08). Which files an installed app needs is the chamber's knowledge; the manifest
+names the icons but not itself, and Atrium would have to ask the chamber for it.
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D77 · 2026-12-24 · No script is put into chambers' pages
+
+**Decision** — Atrium sends a chamber's answer on as it is. A request without a session
+is redirected to the login when its `Accept` names `text/html`, and answered 401 with
+`X-Atrium-Login-Required: 1` otherwise.
+**Rejected** — Deno Atrium's session-check script and its second, readable cookie (its
+D15). Telling a page load by `Sec-Fetch-Mode` or `Sec-Fetch-Dest`.
+**Why** — The maintainer chose to drop the script on 2026-12-24, on Claude's
+recommendation: it held every page in memory whole, and was stored in apps' offline
+copies (old tasks 13 and 14). The cost is that a page left open past its session shows
+its own errors until it is loaded again; renewal with use makes that rare. The header is
+Claude's choice, from the second trial above: `Accept` is the one that a service worker
+leaves alone. A script that asks for `text/html` is redirected to another hostname and
+its `fetch` fails.
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D78 · 2026-12-24 · The login is on the bare domain, and its cookie is the domain's
+
+**Decision** — `/login` and `/logout` on `ATRIUM_DOMAIN` are Atrium's. The cookie is set
+with `Domain=<ATRIUM_DOMAIN>`. After logging in, only an address on the domain is gone on
+to. Someone already logged in is shown so, with a link, and is not sent on.
+**Rejected** — The login's pages on every chamber's hostname, as in Deno Atrium, which
+took `/login` away from the chambers. A cookie per hostname.
+**Why** — Claude's. The first trial above shows one cookie reaching every chamber under
+`atrium.localhost`. Where it does not (a domain of `localhost`), sending someone logged in
+back to the chamber would go round without end; the page says what is so instead.
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D79 · 2026-12-24 · `atrium` needs a password; `atrium dev` has no login
+
+**Decision** — `ATRIUM_USER` (default `admin`) and `ATRIUM_PASS` are the login, under Deno
+Atrium's names, and `atrium` does not start without `ATRIUM_PASS`. `atrium dev` keeps the
+stand-in `local` of D39, by starting its child as `atrium --stand-in`. In the code,
+`startAtrium` has to be told which of the two it is. `User` is still `{ name }`; `user`
+is `undefined` where someone not logged in is served.
+**Rejected** — Starting without a password and serving everyone. A variable that turns
+the login off, which would be passed on unseen from a shell. A stand-in name for someone
+not logged in, which a chamber could take for a person.
+**Why** — The maintainer chose the password and the stand-in on 2026-12-24, on Claude's
+recommendation; the rest is Claude's.
+Supersedes: D38
+
+Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)

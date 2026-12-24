@@ -29,6 +29,9 @@ const echo = (name: string): string => `export default {
 type Echo = { chamber: string; url: string; method: string; header: string | null; body: string };
 type Answer = { status: number; headers: IncomingHttpHeaders; body: string };
 
+// The settings as `atrium dev` reads them; the login has its own tests.
+const readStandIn = (env: NodeJS.ProcessEnv) => readServeOptions(env, true);
+
 let host: string;
 let certDir: string;
 const running: RunningAtrium[] = [];
@@ -138,7 +141,7 @@ before(async () => {
 ` },
     ],
     {},
-    { hostnames: { gamma: 'gamma.example.org' } },
+    { hostnames: { gamma: 'gamma.example.org' }, public: ['gamma'] },
   );
   certDir = await mkdtemp(join(tmpdir(), 'atrium-cert-'));
   execFileSync('openssl', [
@@ -155,7 +158,7 @@ after(async () => {
 });
 
 test('a request for each hostname reaches its own chamber', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const alpha = await ask(atrium.port, 'alpha.test.local', '/notes?id=1');
   const beta = await ask(atrium.port, 'BETA.test.local', '/');
   const gamma = await ask(atrium.port, 'gamma.example.org', '/');
@@ -177,7 +180,7 @@ test('a request for each hostname reaches its own chamber', async () => {
 });
 
 test('a request for an unknown hostname is refused with 404, and reaches no chamber', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   for (const hostname of ['delta.test.local', 'test.local', 'gamma.test.local', 'alpha.test.local.evil.com']) {
     const answer = await ask(atrium.port, hostname);
     assert.equal(answer.status, 404, hostname);
@@ -187,7 +190,7 @@ test('a request for an unknown hostname is refused with 404, and reaches no cham
 });
 
 test('method, headers, body and repeated Set-Cookie pass through both ways', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const answer = await ask(atrium.port, 'alpha.test.local', '/save', {
     method: 'POST', headers: { 'x-test': 'yes', 'content-type': 'text/plain' }, body: 'a body ✓',
   });
@@ -201,7 +204,7 @@ test('method, headers, body and repeated Set-Cookie pass through both ways', asy
 });
 
 test('a chamber that throws gets a 500, and Atrium goes on serving', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const broken = await ask(atrium.port, 'broken.test.local');
   assert.equal(broken.status, 500);
   assert.equal(broken.body, 'The chamber failed on this request\n');
@@ -209,7 +212,7 @@ test('a chamber that throws gets a 500, and Atrium goes on serving', async () =>
 });
 
 test('behind a proxy, plain HTTP is served and X-Forwarded-Proto sets the scheme the chamber sees', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   assert.equal(atrium.scheme, 'http');
   const proxied = await ask(atrium.port, 'alpha.test.local', '/x', { headers: { 'x-forwarded-proto': 'https' } });
   assert.equal((JSON.parse(proxied.body) as Echo).url, `https://alpha.test.local:${atrium.port}/x`);
@@ -222,7 +225,7 @@ test('behind a proxy, plain HTTP is served and X-Forwarded-Proto sets the scheme
 });
 
 test('given a certificate and key, Atrium serves HTTPS, and the chamber sees https whatever a header says', async () => {
-  const options = await readServeOptions({
+  const options = await readStandIn({
     ATRIUM_DOMAIN: 'test.local',
     ATRIUM_PORT: '0',
     CERT_PATH: join(certDir, 'cert.pem'),
@@ -239,43 +242,52 @@ test('given a certificate and key, Atrium serves HTTPS, and the chamber sees htt
   assert.equal((JSON.parse((await ask(atrium.port, 'beta.test.local', '/', { tls: { ca } })).body) as Echo).chamber, 'beta');
 });
 
+test('the login\'s name and password come from the environment, and a password there must be', async () => {
+  assert.deepEqual((await readServeOptions({ ATRIUM_PASS: 'secret' })).login, { user: 'admin', password: 'secret' });
+  assert.deepEqual((await readServeOptions({ ATRIUM_USER: 'someone', ATRIUM_PASS: 'secret' })).login, { user: 'someone', password: 'secret' });
+  assert.deepEqual((await readServeOptions({ ATRIUM_USER: '', ATRIUM_PASS: 'secret' })).login, { user: 'admin', password: 'secret' });
+  for (const env of [{}, { ATRIUM_PASS: '' }]) {
+    await assert.rejects(readServeOptions(env), /^Error: ATRIUM_PASS is not set/);
+  }
+});
+
 test('Atrium\'s settings come from the environment, with defaults', async () => {
-  assert.deepEqual(await readServeOptions({}), { domain: 'atrium.localhost', port: 80, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: undefined, env: {} });
+  assert.deepEqual(await readStandIn({}), { domain: 'atrium.localhost', port: 80, login: 'stand-in', address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: undefined, env: {} });
   const env = { ATRIUM_DOMAIN: 'Example.NET', ATRIUM_PORT: '8443', ATRIUM_DATA: 'some/data' };
-  assert.deepEqual(await readServeOptions(env), {
+  assert.deepEqual(await readStandIn(env), {
     // A relative data folder is taken from where Atrium is started.
-    domain: 'example.net', port: 8443, address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
+    domain: 'example.net', port: 8443, login: 'stand-in', address: '127.0.0.1', tls: undefined, stopWaitMs: undefined, dataRoot: join(process.cwd(), 'some/data'), env,
   });
-  const withTls = await readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: join(certDir, 'key.pem') });
+  const withTls = await readStandIn({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: join(certDir, 'key.pem') });
   assert.equal(withTls.port, 443);
   assert.match(withTls.tls?.cert ?? '', /BEGIN CERTIFICATE/);
-  await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem') }), /set together or not at all/);
-  await assert.rejects(readServeOptions({ ATRIUM_PORT: 'eighty' }), /ATRIUM_PORT is not a port: eighty/);
+  await assert.rejects(readStandIn({ CERT_PATH: join(certDir, 'cert.pem') }), /set together or not at all/);
+  await assert.rejects(readStandIn({ ATRIUM_PORT: 'eighty' }), /ATRIUM_PORT is not a port: eighty/);
   // Digits only, and an empty one is not set, as an empty ATRIUM_DATA is not.
   for (const notAPort of ['1e3', '0x50', ' 80', '-1', '65536']) {
-    await assert.rejects(readServeOptions({ ATRIUM_PORT: notAPort }), new RegExp(`ATRIUM_PORT is not a port: ${notAPort}$`));
+    await assert.rejects(readStandIn({ ATRIUM_PORT: notAPort }), new RegExp(`ATRIUM_PORT is not a port: ${notAPort}$`));
   }
-  assert.equal((await readServeOptions({ ATRIUM_PORT: '' })).port, 80);
-  assert.equal((await readServeOptions({ ATRIUM_PORT: '0' })).port, 0);
-  assert.equal((await readServeOptions({ ATRIUM_DOMAIN: '' })).domain, 'atrium.localhost');
-  assert.equal((await readServeOptions({ ATRIUM_DATA: '' })).dataRoot, undefined);
-  assert.equal((await readServeOptions({ CERT_PATH: '', KEY_PATH: '' })).tls, undefined);
-  await assert.rejects(readServeOptions({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: '' }), /set together or not at all/);
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '1' })).stopWaitMs, 1000);
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0.5' })).stopWaitMs, 500);
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '0' })).stopWaitMs, 0);
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '3600' })).stopWaitMs, 3600000);
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: '' })).stopWaitMs, undefined);
+  assert.equal((await readStandIn({ ATRIUM_PORT: '' })).port, 80);
+  assert.equal((await readStandIn({ ATRIUM_PORT: '0' })).port, 0);
+  assert.equal((await readStandIn({ ATRIUM_DOMAIN: '' })).domain, 'atrium.localhost');
+  assert.equal((await readStandIn({ ATRIUM_DATA: '' })).dataRoot, undefined);
+  assert.equal((await readStandIn({ CERT_PATH: '', KEY_PATH: '' })).tls, undefined);
+  await assert.rejects(readStandIn({ CERT_PATH: join(certDir, 'cert.pem'), KEY_PATH: '' }), /set together or not at all/);
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: '1' })).stopWaitMs, 1000);
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: '0.5' })).stopWaitMs, 500);
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: '0' })).stopWaitMs, 0);
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: '3600' })).stopWaitMs, 3600000);
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: '' })).stopWaitMs, undefined);
   // Only spaces is not set, where Number() would make it 0 and cut at once.
-  assert.equal((await readServeOptions({ ATRIUM_STOP_WAIT: ' ' })).stopWaitMs, undefined);
-  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: '3601' }), /ATRIUM_STOP_WAIT is not a number of seconds: 3601/);
-  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: 'soon' }), /ATRIUM_STOP_WAIT is not a number of seconds: soon/);
-  await assert.rejects(readServeOptions({ ATRIUM_STOP_WAIT: '-1' }), /ATRIUM_STOP_WAIT is not a number of seconds: -1/);
-  assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '0.0.0.0' })).address, '0.0.0.0');
-  assert.equal((await readServeOptions({ ATRIUM_ADDRESS: '' })).address, '127.0.0.1');
+  assert.equal((await readStandIn({ ATRIUM_STOP_WAIT: ' ' })).stopWaitMs, undefined);
+  await assert.rejects(readStandIn({ ATRIUM_STOP_WAIT: '3601' }), /ATRIUM_STOP_WAIT is not a number of seconds: 3601/);
+  await assert.rejects(readStandIn({ ATRIUM_STOP_WAIT: 'soon' }), /ATRIUM_STOP_WAIT is not a number of seconds: soon/);
+  await assert.rejects(readStandIn({ ATRIUM_STOP_WAIT: '-1' }), /ATRIUM_STOP_WAIT is not a number of seconds: -1/);
+  assert.equal((await readStandIn({ ATRIUM_ADDRESS: '0.0.0.0' })).address, '0.0.0.0');
+  assert.equal((await readStandIn({ ATRIUM_ADDRESS: '' })).address, '127.0.0.1');
   // A name is not an address, `localhost` included.
-  await assert.rejects(readServeOptions({ ATRIUM_ADDRESS: 'localhost' }), /ATRIUM_ADDRESS is not an IP address: localhost/);
-  await assert.rejects(readServeOptions({ ATRIUM_ADDRESS: '10.0.0' }), /ATRIUM_ADDRESS is not an IP address: 10\.0\.0/);
+  await assert.rejects(readStandIn({ ATRIUM_ADDRESS: 'localhost' }), /ATRIUM_ADDRESS is not an IP address: localhost/);
+  await assert.rejects(readStandIn({ ATRIUM_ADDRESS: '10.0.0' }), /ATRIUM_ADDRESS is not an IP address: 10\.0\.0/);
 });
 
 // How a connection to this address and port ends: 'open' if something accepts it.
@@ -294,7 +306,7 @@ const networkAddresses = (): string[] =>
     .map((entry) => entry!.address);
 
 test('with no address given, Atrium listens on the loopback and on no other address of the machine', async (t) => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   assert.equal(atrium.address, '127.0.0.1');
   assert.equal((await ask(atrium.port, 'alpha.test.local')).status, 200);
   assert.equal(await reach('::1', atrium.port), 'ECONNREFUSED');
@@ -304,7 +316,7 @@ test('with no address given, Atrium listens on the loopback and on no other addr
 });
 
 test('the address Atrium listens on is ATRIUM_ADDRESS, and it listens on that one alone', async () => {
-  const atrium = await start({ ...await readServeOptions({ ATRIUM_ADDRESS: '::1', ATRIUM_PORT: '0' }), domain: 'test.local' });
+  const atrium = await start({ ...await readStandIn({ ATRIUM_ADDRESS: '::1', ATRIUM_PORT: '0' }), domain: 'test.local' });
   assert.equal(atrium.address, '::1');
   assert.equal(await reach('::1', atrium.port), 'open');
   assert.equal(await reach('127.0.0.1', atrium.port), 'ECONNREFUSED');
@@ -334,7 +346,7 @@ const post = (hostname: string, body: Buffer): Buffer => Buffer.concat([
 ]);
 
 test('a large body the chamber never reads is thrown away, and the next request on the connection is answered', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const second = 'GET / HTTP/1.1\r\nHost: quick.test.local\r\nConnection: close\r\n\r\n';
   const answer = await raw(atrium.port, [post('quick.test.local', Buffer.alloc(200_000, 'x')), second]);
   assert.equal(answer.closed, true, 'the connection is not left hanging');
@@ -342,7 +354,7 @@ test('a large body the chamber never reads is thrown away, and the next request 
 });
 
 test('a large body the chamber stops reading part-way is thrown away after its answer, and the connection kept', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const second = 'GET / HTTP/1.1\r\nHost: quick.test.local\r\nConnection: close\r\n\r\n';
   const answer = await raw(atrium.port, [post('sipper.test.local', Buffer.alloc(2_000_000, 'w')), second]);
   assert.equal(answer.closed, true, 'the connection is not left hanging');
@@ -352,7 +364,7 @@ test('a large body the chamber stops reading part-way is thrown away after its a
 });
 
 test('a large body the chamber reads arrives whole, and the connection stays open', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const body = Buffer.alloc(200_000, 'y');
   const second = 'GET / HTTP/1.1\r\nHost: quick.test.local\r\nConnection: close\r\n\r\n';
   const answer = await raw(atrium.port, [post('alpha.test.local', body), second]);
@@ -361,14 +373,14 @@ test('a large body the chamber reads arrives whole, and the connection stays ope
 });
 
 test('a large body to an unknown hostname is a 404, and the connection stays usable', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const second = 'GET / HTTP/1.1\r\nHost: quick.test.local\r\nConnection: close\r\n\r\n';
   const answer = await raw(atrium.port, [post('nobody.test.local', Buffer.alloc(200_000, 'z')), second]);
   assert.deepEqual(statusLines(answer.text), ['HTTP/1.1 404', 'HTTP/1.1 200']);
 });
 
 test('a request in absolute form gives the chamber the Host header\'s URL, with the path and query', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const answer = await raw(atrium.port, [
     'GET http://other.example/x?q=1 HTTP/1.1\r\nHost: alpha.test.local\r\nConnection: close\r\n\r\n',
   ]);
@@ -376,7 +388,7 @@ test('a request in absolute form gives the chamber the Host header\'s URL, with 
 });
 
 test('HEAD sends no body and cancels the chamber\'s body stream; GET streams it', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const seen = globalThis as { streamerCancelled?: boolean };
   const head = await ask(atrium.port, 'streamer.test.local', '/', { method: 'HEAD' });
   assert.equal(head.status, 200);
@@ -388,7 +400,7 @@ test('HEAD sends no body and cancels the chamber\'s body stream; GET streams it'
 });
 
 test('a chamber that reads part of a body and cancels the rest gets its answer to the client', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const body = Buffer.alloc(2_000_000, 'c');
   const whole = Buffer.concat([
     Buffer.from(`POST /after-read HTTP/1.1\r\nHost: canceller.test.local\r\nContent-Length: ${body.length}\r\n\r\n`),
@@ -402,7 +414,7 @@ test('a chamber that reads part of a body and cancels the rest gets its answer t
 });
 
 test('a chamber that cancels a body it never read answers, and the connection is kept', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const second = 'GET / HTTP/1.1\r\nHost: quick.test.local\r\nConnection: close\r\n\r\n';
   const answer = await raw(atrium.port, [post('canceller.test.local', Buffer.alloc(200_000, 'n')), second]);
   assert.deepEqual(statusLines(answer.text), ['HTTP/1.1 200', 'HTTP/1.1 200']);
@@ -410,7 +422,7 @@ test('a chamber that cancels a body it never read answers, and the connection is
 });
 
 test('a client that goes away mid-body makes the chamber\'s read reject, and Atrium serves on', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const seen = globalThis as { readerOutcome?: string };
   seen.readerOutcome = undefined;
   const body = Buffer.alloc(2_000_000, 'r');
@@ -431,7 +443,7 @@ test('a client that goes away mid-body makes the chamber\'s read reject, and Atr
 });
 
 test('a body read after the chamber has answered without reading it rejects, saying why', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const seen = globalThis as { lateOutcome?: Promise<string> };
   const answer = await ask(atrium.port, 'late.test.local', '/', { method: 'POST', body: 'too late' });
   assert.equal(answer.body, 'answered first');
@@ -442,7 +454,7 @@ test('a body read after the chamber has answered without reading it rejects, say
 });
 
 test('a body read still waiting when the answer is sent rejects, and never ends short', async () => {
-  const atrium = await start({ domain: 'test.local', port: 0 });
+  const atrium = await start({ domain: 'test.local', login: 'stand-in', port: 0 });
   const seen = globalThis as { waiterOutcome?: Promise<string> };
   const body = Buffer.alloc(2_000_000, 'q');
   const whole = post('waiter.test.local', body);

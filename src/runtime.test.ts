@@ -28,7 +28,7 @@ export default {
   },
   async fetch(request, { user }) {
     if (request.method === 'POST') note = await request.text();
-    return new Response(\`\${note}, \${user.name}\\n\`);
+    return new Response(\`\${note}, \${user?.name ?? 'whoever you are'}\\n\`);
   },
 } satisfies Chamber;
 `;
@@ -96,7 +96,7 @@ after(async () => {
 });
 
 const start = async (hostRoot: string, env: NodeJS.ProcessEnv = {}, dataRoot?: string): Promise<RunningAtrium> => {
-  const atrium = await startAtrium(hostRoot, { domain: 'test.local', port: 0, env, dataRoot });
+  const atrium = await startAtrium(hostRoot, { domain: 'test.local', login: 'stand-in', port: 0, env, dataRoot });
   running.push(atrium);
   return atrium;
 };
@@ -172,7 +172,7 @@ test('a chamber whose start fails is named, and the ones started before it are s
     { name: 'failing', dependencies: {}, source: recorder('failing', true) },
     { name: 'after', dependencies: {}, source: recorder('after') },
   ]);
-  await assert.rejects(startAtrium(failing, { domain: 'test.local', port: 0 }), (error: Error) => {
+  await assert.rejects(startAtrium(failing, { domain: 'test.local', login: 'stand-in', port: 0 }), (error: Error) => {
     assert.equal(error.message, 'chamber failing failed to start');
     assert.equal((error.cause as Error).message, 'no database');
     return true;
@@ -285,7 +285,7 @@ const listen = async (port: number, path: string): Promise<{ text: () => string;
 
 const startWithLimit = async (stopWaitMs: number): Promise<{ atrium: RunningAtrium; log: () => Promise<string> }> => {
   const own = await makeHost([{ name: 'lingering', dependencies: {}, source: lingering }]);
-  const atrium = await startAtrium(own, { domain: 'test.local', port: 0, stopWaitMs });
+  const atrium = await startAtrium(own, { domain: 'test.local', login: 'stand-in', port: 0, stopWaitMs });
   running.push(atrium);
   return { atrium, log: () => readFile(join(own, 'data', 'lingering', 'log'), 'utf8') };
 };
