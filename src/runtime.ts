@@ -43,11 +43,13 @@ export const configOf = (env: NodeJS.ProcessEnv, prefix: string): Readonly<Recor
 
 // Each chamber's services; its data folder is made here, before any start.
 export const servicesFor = async (
-  chambers: MountedChamber[],
+  routes: Map<string, MountedChamber>,
   env: NodeJS.ProcessEnv,
   dataRoot: string,
 ): Promise<Map<string, Atrium>> => {
+  const chambers = [...routes.values()];
   checkPrefixes(chambers.map((chamber) => chamber.name));
+  const listed = Object.freeze([...routes].map(([hostname, { name }]) => Object.freeze({ name, hostname })));
   const services = new Map<string, Atrium>();
   for (const chamber of chambers) {
     const dataDir = join(dataRoot, shortNameOf(chamber.name));
@@ -56,6 +58,7 @@ export const servicesFor = async (
       name: chamber.name,
       config: configOf(env, envPrefixOf(chamber.name)),
       dataDir,
+      chambers: listed,
     }));
   }
   return services;

@@ -54,6 +54,28 @@ Deno.serve → authMiddleware → registry.dispatch → chamber.fetch
 | `variants/mandy/` | files to drop into a Mandy clone | **dropped** — Mandy is not a chamber |
 | Running at boot | systemd user service; `setcap` on the Deno binary for port 443 | not phase 1 (deployment is phase 2) |
 
+## Domo's endpoints
+
+The table of its README, and the three endpoints that were missing from it. Here they
+are in `domo/api.ts`, under the same paths (task 08).
+
+| Endpoint | Here |
+| --- | --- |
+| `GET /api/chambers` | **ported** — from the runtime's `chambers`: `{ name, hostname }`, no `displayName` |
+| `GET /api/home` | **ported** |
+| `GET /api/files` | **ported** |
+| `GET /api/files-all` | **ported** |
+| `POST /api/exec` | **ported**, and works on macOS as well |
+| `GET /api/config`, `PUT /api/config` | **ported** — in Domo's data folder, not `~/.domo` |
+| `POST /api/trash` | **ported**, and works on macOS as well |
+| `POST /api/copy`, `POST /api/move` | **ported** — a name that is taken is refused, not replaced |
+| `GET /api/desktop-apps` | **ported**, and works on macOS as well |
+| `POST /api/mkdir` | **ported** |
+| `POST /api/rename` | **ported** — a name that is taken is refused, not replaced |
+
+Dropped, by "Domo has no service worker" (task 08): `client/sw.js`, which kept copies of
+the page's files.
+
 ## Its decisions
 
 `~/dev/Atrium-deno/docs/DECISIONS.md` holds D1–D23. They are not in force here. The ones

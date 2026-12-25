@@ -1,0 +1,14 @@
+{
+  "name": "domo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Atrium's dashboard: the chambers, a file manager, and a launcher for the host's own apps.",
+  "exports": "./mod.ts",
+  "atrium": {
+    "public": ["/manifest.json", "/icon.svg"]
+  },
+  "devDependencies": {
+    "atrium": "workspace:*"
+  }
+}

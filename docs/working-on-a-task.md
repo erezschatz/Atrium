@@ -28,8 +28,8 @@ What counts as what (the patterns are in `.claude/hooks/unities.json`):
 
 | Role | Files | A change needs |
 | --- | --- | --- |
-| source | everything under `src/` and `bin/` that is not a test | a test, a doc line, a task record |
-| test | `*.test.ts`, `*.test.js`, `*.test.mjs` under `src/` and `bin/` | — |
+| source | everything under `src/`, `bin/` and `domo/` that is not a test | a test, a doc line, a task record |
+| test | `*.test.ts`, `*.test.js`, `*.test.mjs` under `src/`, `bin/` and `domo/` | — |
 | manifest | `package.json`, `pnpm-workspace.yaml` | a doc line, a task record |
 | doc | anything in `docs/`, any `README.md`, `CLAUDE.md` | — |
 | task | `tasks/NN-*.md` | — |

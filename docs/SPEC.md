@@ -4,8 +4,8 @@ When this file and the code disagree, fix one of them in the same commit.
 
 Written 2026-12-09 at kickoff (`tasks/00-skeleton-and-documentation.md`) and kept true
 since. What runs today is described as it runs: the runtime and its API, `atrium dev`,
-Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16), and the login
-(task 07). What is still to be built says so and names its task: Domo (08) and bundled
+Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16), the login (task
+07), and Domo (task 08). What is still to be built says so and names its task: bundled
 fronts (09). Each open point names the task that settles it, or is a line of `docs/PLAN.md`
 under *Not in scope*.
 
@@ -205,9 +205,9 @@ the part after the `/`). The host can give any chamber a full hostname of its ow
 ```
 
 in the host's `package.json`. A hostname for a dependency that is not a chamber, or two
-chambers on one hostname, stops the start. A request for any other hostname, the bare
-domain included, is answered 404 and reaches no chamber (Domo takes the bare domain in
-task 08). A request whose `Host` header no URL can be made of, such as one with port
+chambers on one hostname, stops the start. The bare domain can be given like any other,
+as it is to Domo. A request for a hostname that no chamber has, the bare domain included
+where none has it, is answered 404 and reaches no chamber. A request whose `Host` header no URL can be made of, such as one with port
 99999, is answered 400, reaches no chamber and is not logged (task 16).
 
 **The login** (task 07). One name and password, `ATRIUM_USER` and `ATRIUM_PASS`, for
@@ -280,7 +280,8 @@ export default {
 | `Chamber` | the default export's shape: `start` and `stop`, both optional, and `fetch` |
 | `start(atrium)` | called once per chamber, in the host's order, before Atrium listens. One that throws stops the start with `chamber <name> failed to start`, and the chambers already started are stopped |
 | `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`, or `SIGHUP` from a closed terminal), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs. With `ATRIUM_STOP_WAIT` set, as it is under `atrium dev`, the wait for answers has a limit, under plain `atrium` too, and a chamber whose body stream is cut hears its `cancel` before its `stop` if it comes within 100 ms of the cut |
-| `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only |
+| `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only, and `chambers` |
+| `chambers` | every chamber mounted, this one included, in the host's order: `{ name, hostname }`, the package name and where it answers (task 08) |
 | `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
 | `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
 | `fetch(request, { user })` | the request and who made it, a `User`; `undefined` only where Atrium serves someone who has not logged in: a public chamber or a public path |
@@ -349,6 +350,23 @@ own start, kept running while the chambers are written:
   as the stand-in. `atrium dev` starts its child as `atrium --stand-in`, which is the
   plain command without the login.
 
+**Domo** (task 08). Atrium's dashboard, in `domo/`: the chambers, a file manager with two
+panels, and a launcher for the apps of the machine Atrium runs on. It is a package of its
+own and a chamber like any other; nothing in `src/` or `bin/` knows of it. A host lists
+it and gives it the bare domain:
+
+```
+package.json          dependencies: { …, "domo": "workspace:*" }
+                      "atrium": { "hostnames": { "domo": "atrium.localhost" } }
+pnpm-workspace.yaml   packages: [ …, "../dev/Atrium/domo" ]
+```
+
+The hostname is the host's `ATRIUM_DOMAIN`, written out. The file manager reaches every
+file the account running Atrium can, and replaces none: a name that is taken is refused.
+Domo does something only when its own page asks, by the request's `Origin`, since under
+`atrium dev` nobody logs in and a page of any site could send the request. Its API and
+the setup of a Linux desktop: `domo/README.md`.
+
 **Developing a chamber.** On that machine the host's `pnpm-workspace.yaml` names the
 checkouts the work is done in, such as `../dev/Dentro`. A chamber has no install and no
 lockfile of its own: the host's install is the only one its checkout has, and its tests
@@ -372,7 +390,8 @@ storage, cookies and service workers per origin, so a hostname per chamber keeps
 chambers out of each other's browser state.
 
 `src/` holds the runtime and `bin/` its command, each test beside its unit as
-`<name>.test.ts` (task 01 kept the layout of task 00's working defaults).
+`<name>.test.ts` (task 01 kept the layout of task 00's working defaults). `domo/` is the
+one chamber kept here (task 08); its files are in its own README.
 
 | File | What it is |
 | --- | --- |
@@ -391,7 +410,7 @@ chambers out of each other's browser state.
 | `src/serve.ts` | Atrium's settings from the environment, the one server, and dispatch by hostname |
 | `src/node-version.ts` | the Node floor, read from `engines` in `package.json`, and the check of a version against it |
 | `src/test-host.ts` | for tests only: writes a host with fixture chambers in a temporary folder and runs `pnpm install` in it |
-| `tsconfig.json` | settings of the type check only; Node never reads it |
+| `tsconfig.json` | settings of the type check only, among them where `atrium` is found for `domo/`, which has no install here; Node never reads it |
 
 ## Stack
 

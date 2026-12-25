@@ -78,7 +78,7 @@ import type { Atrium, Chamber, RequestContext } from 'atrium';
 import dentro from './mod.ts';
 
 const chamber: Chamber = dentro;
-const atrium: Atrium = { name: 'dentro', config: {}, dataDir };
+const atrium: Atrium = { name: 'dentro', config: {}, dataDir, chambers: [] };
 const context: RequestContext = { user: { name: 'local' } };
 
 await chamber.start!(atrium);

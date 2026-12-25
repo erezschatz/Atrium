@@ -8,8 +8,8 @@ its own dependencies and answers on its own hostname.
 rewrite, on Node, of an earlier Atrium that ran on Deno. What runs today: the runtime,
 which mounts a host's chambers in one process and serves each on its hostname; its API
 for chambers; one login for all of them; `atrium dev`, where a stand-in user takes the
-login's place; and Dentro as the first real chamber. Domo and bundled fronts come next,
-and phase 1 ends with a final run on the Mac ([docs/PLAN.md](docs/PLAN.md)). Atrium
+login's place; Domo, the dashboard; and Dentro as the first real chamber. Bundled fronts
+come next, and phase 1 ends with a final run on the Mac ([docs/PLAN.md](docs/PLAN.md)). Atrium
 answers this machine only unless told otherwise.
 
 - What it is and what is still open: [docs/SPEC.md](docs/SPEC.md)
@@ -44,6 +44,8 @@ folder serves the chambers on a free port, printed at the start
 a file of a chamber changes. `ATRIUM_PORT` fixes the port. A chamber has no install of its own;
 the host's `pnpm-workspace.yaml` points at the folder it is written in, and its tests
 and type check run on the host's install.
+Atrium's own dashboard is a chamber too, [domo/](domo/README.md), which a host lists like
+any other.
 Turning a Deno app into a chamber: [docs/deno-app-to-chamber.md](docs/deno-app-to-chamber.md).
 
 ## Working here

@@ -15,7 +15,7 @@ How to work in this repository.
 ## Commands
 
 ```bash
-pnpm test                        # the tests of src/ and bin/ (node --test)
+pnpm test                        # the tests of src/, bin/ and domo/ (node --test)
 pnpm run typecheck               # the type check (tsc, no output files)
 pnpm run record                  # compile docs/DECISIONS.md and docs/PLAN.md from tasks/ — before every commit
 pnpm run changelog -- <version>  # compile CHANGELOG.md at release; commit with --no-verify
@@ -40,7 +40,8 @@ settings change, not on every commit.
   out what it does, write the plain form.
 - **`node:` built-ins first.** No new dependency without a row in the stack table of
   `docs/SPEC.md`, in the same commit. The core has no HTTP framework.
-- **Folders.** `src/` for the runtime, `bin/` for its command, tests beside the unit as
+- **Folders.** `src/` for the runtime, `bin/` for its command, `domo/` for the dashboard,
+  a chamber that nothing in the other two may name; tests beside the unit as
   `<name>.test.ts`. A new top-level folder is a decision.
 - **One file per unit;** split at about 400 lines.
 - **Comments say why,** not what.

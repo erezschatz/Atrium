@@ -15,7 +15,7 @@
     "record": "node scripts/compile-record.mjs",
     "changelog": "node scripts/compile-changelog.mjs",
     "test:hooks": "node --test .claude/hooks/check-unit.test.mjs",
-    "test": "node --test \"{src,bin}/**/*.test.ts\"",
+    "test": "node --test \"{src,bin,domo}/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
 {
   "scene": "commit",
   "rules": {
-    "source":   "^(src|bin)/(?!.*\\.test\\.(ts|js|mjs)$).+$",
-    "test":     "^(src|bin)/.*\\.test\\.(ts|js|mjs)$",
+    "source":   "^(src|bin|domo)/(?!.*\\.test\\.(ts|js|mjs)$).+$",
+    "test":     "^(src|bin|domo)/.*\\.test\\.(ts|js|mjs)$",
     "manifest": "^(package\\.json|pnpm-workspace\\.yaml|tsconfig\\.json)$",
     "doc":      "(^docs/|(^|/)(README|CLAUDE)\\.md$)",
     "task":     "^tasks/(?!README\\.md$)[^/_][^/]*\\.md$",

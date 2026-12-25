@@ -8,7 +8,8 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "atrium": ["./src/api.ts"] }
   },
-  "include": ["src", "bin"]
+  "include": ["src", "bin", "domo"]
 }

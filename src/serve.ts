@@ -226,7 +226,7 @@ export const startAtrium = async (hostRoot: string, options: ServeOptions): Prom
   const publicChambers = publicChambersOf(host, mounted);
   checkReachable(routes, domain, publicChambers);
   const dataRoot = options.dataRoot ?? join(hostRoot, 'data');
-  const services = await servicesFor(mounted, options.env ?? {}, dataRoot);
+  const services = await servicesFor(routes, options.env ?? {}, dataRoot);
   // Beside the chambers' folders, under a name no package can have.
   const door = options.login === 'stand-in'
     ? openDoor

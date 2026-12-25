@@ -1299,3 +1299,131 @@ recommendation; the rest is Claude's.
 Supersedes: D38
 
 Source: [tasks/07-login-and-sessions.md](../tasks/07-login-and-sessions.md)
+
+## D80 · 2026-12-24 · Domo is a package in `domo/`, mounted by the host like any chamber
+
+**Decision** — Domo lives in this repository, in a new top-level folder with its own
+`package.json`. The host lists it, and gives it the bare domain under
+`atrium.hostnames`. Nothing in `src/` or `bin/` names it. The gate's settings
+(`.claude/hooks/unities.json`), the tests and the type check cover the folder as they do
+`src/` and `bin/`.
+**Rejected** — Deno Atrium D10: built in, and started by the entry point. A repository of
+its own. A rule in Atrium that gives some chamber the bare domain.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. The task asks
+for a chamber like any other. It is Atrium's own dashboard, so it changes with the
+runtime's API; and hostnames given by the host already reach the bare domain. The cost
+is that the domain is written in the host as well as in `ATRIUM_DOMAIN`.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D81 · 2026-12-24 · Every chamber is told which chambers are mounted
+
+**Decision** — `start(atrium)` is given `atrium.chambers`: each chamber's package name and
+hostname, in the host's order.
+**Rejected** — A call for Domo alone, as Deno Atrium's `setChambers`. A permission for it.
+The scheme and port, which the page knows from its own address. A display name, which no
+chamber has asked for: Domo shows the package's name.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. Chambers share a
+process and are trusted with each other's names; a permission would guard nothing.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D82 · 2026-12-24 · Domo never replaces a file
+
+**Decision** — Copying, moving, renaming and making a folder are refused where the name is
+taken. A copy that fails half-way removes its half, and a move to another disk removes
+the original only after the whole copy.
+**Rejected** — Replacing without a word, as Deno Atrium's did. Asking whether to replace.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. What was
+replaced was gone, not in the trash.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D83 · 2026-12-24 · Domo does something only when its own page asks
+
+**Decision** — A request that is not a `GET` needs an `Origin` equal to the address it was
+sent to, or it is refused with 403. Domo's page may not be shown inside another's, and
+runs no script but its own files (`Content-Security-Policy`).
+**Rejected** — Relying on the login: `atrium dev` has none, and a page of another chamber
+sends the login's cookie. A token in the page.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation. A browser
+sends a page's request to any site and only hides the answer, so any page open while
+Atrium ran could have moved files or started a program.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D84 · 2026-12-24 · The launcher and the trash work on macOS as well as on a Linux desktop
+
+**Decision** — On macOS, `/usr/bin/open` and `/usr/bin/trash`, and the apps in the
+Applications folders. On Linux what Deno Atrium did, with the trash's notes as the
+freedesktop.org specification has them: the path percent-encoded, the date in local time.
+**Rejected** — Leaving the launcher out, or porting only the Linux one. Moving files into
+`~/.Trash`, which macOS guards and whose *Put Back* needs the system's own note.
+**Why** — The maintainer chose it on 2026-12-24, on Claude's recommendation: the final run
+(task 10) exercises on the Mac everything that was ported. The Linux half is tested here
+with stand-ins for its commands, and runs for the first time in phase 2.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D85 · 2026-12-24 · Domo has no service worker
+
+**Decision** — The page registers none. `client/sw.js` is one that removes itself and its
+copies, for a browser that still has the old Domo's at the same address.
+**Rejected** — Porting the old one, which answered with its copy of the page's files until
+its version was changed by hand.
+**Why** — Claude's. Domo does nothing without Atrium, so there is nothing to keep for
+offline, and a file changed under `atrium dev` would not have shown.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D86 · 2026-12-24 · Domo changes one thing on the disk at a time
+
+**Decision** — A copy, move, rename, new folder or trashing asked for while another is
+under way waits until that one ends (`oneAtATime` in `domo/files.ts`). Listing a folder
+does not wait.
+**Rejected** — Refusing only two that want the same name, which was built first and still
+lost a file put into a folder on its way to another disk. Working out which paths
+touch each other, through links and letter case.
+**Why** — Claude's, on the second reading's first finding. One person uses Domo, and a
+queue is right for every pair of changes. The cost: a small change waits for a large
+copy, and a disk that never answers holds up the rest until Atrium is started again.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D87 · 2026-12-24 · The system's `cp` does the copying
+
+**Decision** — `/bin/cp -a`, on macOS and Linux alike. On the file or folder itself, not
+on what is in it, a lock and every access rule are taken off the copy, which could not be
+put in its place with some of them. The creation date is not kept where the file was
+changed since. A copy that lacks a name its original has is refused, as where a disk
+takes `Notes` and `notes` for one.
+**Rejected** — Node's `cp`, which leaves behind a Mac file's tags, comments and resource
+fork, so that a move to another disk destroyed them. Writing down that they are lost.
+**Why** — Claude's, on the second and third readings. A move to another disk destroys the
+original, so what the copy leaves behind is gone; the content and the tags are not left.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D88 · 2026-12-24 · Some Mac files are refused by a USB stick, for now
+
+**Decision** — A file that carries a system flag which an ExFAT or FAT disk does not take
+is refused there, and so is a folder it is in. Task 19 mends it. Until then two boxes of
+the third review stay open: "A file is copied or moved to an ExFAT or FAT disk on the
+Mac" and "A folder, with a read-only folder in it or not".
+**Rejected** — Mending it here, with one more reading.
+**Why** — The maintainer ruled so on 2026-12-24, on the fourth reading's one finding and
+Claude's recommendation: it is a fault, but nothing is lost, and Finder can make such a
+copy meanwhile.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D89 · 2026-12-25 · Domo is committed and pushed before the maintainer has tried it
+
+**Decision** — The scene goes in with the two review boxes of task 19 open, and with the
+record's last changes, made after the fourth reading, read by nobody. The code is as that
+reading found it.
+**Rejected** — Waiting for the maintainer's own run, or for task 19.
+**Why** — The maintainer ordered it on 2026-12-25, told of both: it is needed in the
+repository.
+
+Source: [tasks/08-domo.md](../tasks/08-domo.md)

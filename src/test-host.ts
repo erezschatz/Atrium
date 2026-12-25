@@ -16,6 +16,9 @@ export type FixtureChamber = {
   name: string;
   dependencies: Record<string, string>;
   source: string;
+  // A folder of this repository to copy as the chamber, package.json and all,
+  // instead of writing one from the fields here.
+  folder?: string;
   // Default "./chamber.ts" and {}; set to test other forms of each field.
   exports?: unknown;
   atrium?: unknown;
@@ -49,6 +52,11 @@ export const makeHost = async (
   const dependencies: Record<string, string> = { atrium: 'workspace:*', ...otherDependencies };
   for (const chamber of chambers) {
     const dir = join(root, 'chambers', chamber.name);
+    dependencies[chamber.name] = 'workspace:*';
+    if (chamber.folder !== undefined) {
+      await cp(join(atriumRoot, chamber.folder), dir, { recursive: true });
+      continue;
+    }
     await mkdir(dir, { recursive: true });
     await writeJson(join(dir, 'package.json'), {
       name: chamber.name,
@@ -59,7 +67,6 @@ export const makeHost = async (
       dependencies: chamber.dependencies,
     });
     await writeFile(join(dir, 'chamber.ts'), chamber.source);
-    dependencies[chamber.name] = 'workspace:*';
   }
   await writeJson(join(root, 'package.json'), {
     name: 'fixture-host',
