@@ -1427,3 +1427,29 @@ reading found it.
 repository.
 
 Source: [tasks/08-domo.md](../tasks/08-domo.md)
+
+## D90 · 2026-12-25 · Domo is the file manager; the launcher and the start page will be Lar
+
+**Decision** — *Domo* names the file manager. The launcher, and the page the desktop
+starts from, will be a separate part named *Lar*, which is not designed, not built, and
+no work for now. Today's Domo keeps the launcher, the list of chambers and the bare
+domain, as parity with Deno Atrium.
+**Rejected** — Renaming or splitting anything now.
+**Why** — The maintainer decided it on 2026-12-25, on reading the desktop wishes against
+what task 08 built.
+Not in scope: Lar, the launcher and the desktop's start page as a part of its own; until then Domo carries the launcher.
+
+Source: [tasks/20-the-desktop-wishes-read.md](../tasks/20-the-desktop-wishes-read.md)
+
+## D91 · 2026-12-25 · D83 and D86 stand, and are known to come up again
+
+**Decision** — Neither changes now. D83 is looked at again when Domo is to be shown inside
+another page, or to take something from another app. The cost of D86 is looked at when
+Domo first runs on the Linux desktop.
+**Rejected** — Changing either now, for wishes that are no work yet.
+**Why** — The maintainer's, on 2026-12-25: the wishes were read so that the rebuild closes
+no door, and nothing built has to change for them now.
+Not in scope: showing Domo inside another page of the desktop, and another app handing Domo something; both run into D83.
+Not in scope: what a slow or silent network folder (sshfs) does to Domo's other changes, D86's cost; looked at when Domo first runs on the Linux desktop (phase 2).
+
+Source: [tasks/20-the-desktop-wishes-read.md](../tasks/20-the-desktop-wishes-read.md)

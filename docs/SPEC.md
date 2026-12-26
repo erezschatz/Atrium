@@ -48,7 +48,9 @@ Explicitly not phase 1 (each is a `Not in scope:` line in a decision, listed in
   something);
 - mounting or updating a chamber while Atrium keeps running;
 - turning Yubin, Bract and Boxing-Clever into chambers (each in its own repository,
-  after task 06).
+  after task 06);
+- Lar, the launcher and the desktop's start page as a part of its own (task 20). *Domo*
+  names the file manager; until there is a Lar, it carries the launcher too.
 
 Which apps are chambers: Boxing-Clever, Dentro, Yubin, Bract. Mandy is not one and never
 was. Turning an app into a chamber is work in that app's own repository. Dentro's is

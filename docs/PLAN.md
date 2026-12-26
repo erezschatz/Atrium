@@ -14,8 +14,8 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [04-the-runtime-api](../tasks/04-the-runtime-api.md) — The runtime API · done
 - [05-atrium-dev](../tasks/05-atrium-dev.md) — `atrium dev` · done
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber · done
-- [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · recorded, 1 box open
-- [08-domo](../tasks/08-domo.md) — Domo · recorded, 4 boxes open
+- [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · done
+- [08-domo](../tasks/08-domo.md) — Domo · recorded, 2 boxes open
 - [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
 - [10-final-run](../tasks/10-final-run.md) — Final run
 - [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
@@ -27,6 +27,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up · done
 - [18-the-tests-in-a-coloured-terminal](../tasks/18-the-tests-in-a-coloured-terminal.md) — The tests in a coloured terminal · done
 - [19-mac-files-on-a-usb-stick](../tasks/19-mac-files-on-a-usb-stick.md) — Every Mac file can go to a USB stick
+- [20-the-desktop-wishes-read](../tasks/20-the-desktop-wishes-read.md) — The desktop wishes, read against Domo · done
 
 ## Milestones
 
@@ -42,3 +43,6 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - turning Yubin, Bract and Boxing-Clever into chambers (each in its own repository, after task 06). (D11)
 - where a chamber's CI runs, since a chamber installs only in a host that also holds Atrium (phase 2). (D70)
 - whether the server's host uses checkouts of its own or copies (phase 2). (D70)
+- Lar, the launcher and the desktop's start page as a part of its own; until then Domo carries the launcher. (D90)
+- showing Domo inside another page of the desktop, and another app handing Domo something; both run into D83. (D91)
+- what a slow or silent network folder (sshfs) does to Domo's other changes, D86's cost; looked at when Domo first runs on the Linux desktop (phase 2). (D91)

@@ -17,8 +17,12 @@ today.
 - [x] Claude: each endpoint in Domo's API table in the old repository is marked ported or dropped in `docs/DENO-ATRIUM.md`; each drop is a decision in this file
 - [x] Claude: a test shows Domo listing the mounted chambers through the runtime, with no special case for Domo in Atrium's startup
 - [x] Claude: tests cover each ported file operation against a temporary directory
-- [ ] Maintainer: on the Mac, Atrium's own address shows the dashboard with Dentro listed; opening it from there works
-- [ ] Maintainer: on the Mac, in the file manager, a file is copied, moved, trashed and found where expected
+- [x] Maintainer: on the Mac, Atrium's own address shows the dashboard with Dentro listed; opening it from there works
+- [x] Maintainer: on the Mac, in the file manager, a file is copied, moved, trashed and found where expected
+
+Added 2026-12-25, from the maintainer: the desktop wishes were read, and D83, "Domo does
+something only when its own page asks", is the decision known to come up again. Task 20
+says for which wishes, and what Lar is.
 
 ## Decisions
 
@@ -395,3 +399,25 @@ not kept, and every access rule on the item itself is taken off.
 Checked by Claude: `pnpm run typecheck` printed no errors; 159 tests, 159 pass, 0 fail.
 
 Reviewed by: a fourth `unities:validator` subagent that had not seen the work, 2026-12-24, on real second disks: one finding, left by the maintainer's ruling (the decision on some Mac files and a USB stick) and taken up in task 19; of the forty-eight boxes of the three reviews forty-six hold, and are ticked on its reading; the three ticked acceptance boxes hold; no case found in which a file is lost or replaced. No reader has seen that decision, the one of 2026-12-25, task 19, or this line
+
+## What was done
+
+The maintainer's check for the two last acceptance boxes, on the Mac, reported in the chat
+on 2026-12-26; the boxes ticked from it.
+
+- The steps Claude gave: Domo added to `~/atrium-host` as `docs/SPEC.md` has it, `pnpm
+  install`, `pnpm exec atrium` with `ATRIUM_PASS` and `ATRIUM_PORT=8080`. Then log in at
+  `http://atrium.localhost:8080/` and open Dentro from the list; copy a file to the other
+  panel, copy it again, move one, delete one; and, if wished, open a file with an app.
+- What the maintainer reported: everything works. The dashboard and the login work;
+  copying works, and copying again is refused; moving and deleting work; a JPG was opened
+  from Domo with the Mac's Preview; and Atrium stopped when told to.
+- What this record claims: the two boxes. The terminal's output was not pasted. Opening
+  Dentro from the list, and the deleted file being in the Mac's Trash, are the
+  maintainer's "everything works", said in answer to steps that name them.
+
+This is the first time Domo started a real app; the first record above had it as not
+tried. Still open here are the two boxes of the third review that task 19 takes up. No
+code changed.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-26, reading this record against the maintainer's report: no findings; what is ticked from the run holds, and the record claims no more than was reported

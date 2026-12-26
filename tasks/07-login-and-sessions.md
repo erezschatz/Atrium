@@ -28,7 +28,7 @@ be public can be.
 - [x] Claude: a test shows a chamber asking who made a request and getting the identity that logged in
 - [x] Claude: a test shows a tampered or expired session refused
 - [x] Claude: each of the four open points in `docs/DENO-ATRIUM.md` (the token's shape, unrelated domains, public assets, the session-check script) is marked ported or dropped, by a decision in this file
-- [ ] Maintainer: on the Mac, logging in once opens two chambers on two hostnames
+- [x] Maintainer: on the Mac, logging in once opens two chambers on two hostnames
 
 ## What the browsers do · 2026-12-24
 
@@ -274,3 +274,20 @@ of one chamber cannot make a call that needs one to another private chamber;
 `docs/SPEC.md`, *The login*, now says so. No code changed.
 
 Reviewed by: a second `unities:validator` subagent that had not seen the work, 2026-12-24, reading the whole staged scene with this fix: no findings; the four lines of the review above and the five ticked acceptance boxes hold, by its own run of the tests and the type check as well (124 tests, 124 pass, 0 fail)
+
+## What was done
+
+The maintainer's check for the last box, on the Mac, reported in the chat on 2026-12-26;
+the box ticked from it. It is the run that `tasks/08-domo.md` records: `pnpm exec atrium`
+in `~/atrium-host`, with Domo on `atrium.localhost` and Dentro on
+`dentro.atrium.localhost`.
+
+- The step Claude gave: log in at `http://atrium.localhost:8080/`, click Dentro in Domo's
+  list, and it should open "without asking you to log in again".
+- What the maintainer reported: "So everything works. Dashboard works. Logged in and
+  login works." That no second login was asked for is read from "everything works", said
+  in answer to that step; it was not said in so many words.
+
+No code changed.
+
+Reviewed by: a `unities:validator` subagent that had not seen the work, 2026-12-26, reading this record against the maintainer's report: no findings; what is ticked from the run holds, and the record claims no more than was reported
