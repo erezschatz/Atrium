@@ -20,7 +20,7 @@ build; Atrium serves it to the browser.
 - [x] Claude: a test shows a chamber's static files served, with a fallback to its index page for a front-only chamber
 - [x] Claude: a test shows a front changed on disk served fresh under `atrium dev`
 - [x] Claude: the bundler is a row in the stack table of `docs/SPEC.md` and a decision in this file
-- [ ] Maintainer: on the Mac, a fixture chamber with a TypeScript front opens in a browser with no build command run by hand
+- [x] Maintainer: on the Mac, a fixture chamber with a TypeScript front opens in a browser with no build command run by hand
 
 ## Decisions
 
@@ -165,3 +165,21 @@ cannot make such a link.
 Checked by Claude: `pnpm run typecheck` printed no errors; 178 tests, 178 pass, 0 fail.
 
 Reviewed by: a second `unities:validator` subagent that had not seen the work, 2026-12-26: no findings; the twelve boxes above hold, by its own runs, and are ticked on its reading; the acceptance boxes of Claude's hold. It ran no browser, and no disk that tells upper and lower case apart
+
+## What was done
+
+The maintainer's check for the last box, on the Mac, reported in the chat on 2026-12-26;
+the box ticked from it.
+
+- The steps Claude gave: make `hello-front`, a front-only chamber whose `front/app.ts`
+  imports `ms`, a package it alone declares; list it in `~/atrium-host`; `pnpm install`
+  and `pnpm exec atrium dev` there; open its address, where "Two hours is 7200000 ms"
+  should be seen. No step runs a build.
+- What the maintainer reported: asked whether that line is what they saw on the page in
+  the browser, "yes, that's what I saw in the browser". Which browser was not said, nor
+  whether a changed text showed after a reload, the last of the steps; the box does not
+  ask that, and a test in `src/dev.test.ts` shows it without a browser.
+
+No code changed.
+
+Reviewed by: a third `unities:validator` subagent that had not seen the work, 2026-12-26, reading this record against the maintainer's report as Claude quoted it: no findings; the last box holds on that report, and the record claims no more than was reported
