@@ -16,7 +16,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber · done
 - [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · done
 - [08-domo](../tasks/08-domo.md) — Domo · done
-- [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
+- [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts · recorded, 1 box open
 - [10-final-run](../tasks/10-final-run.md) — Final run
 - [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
 - [12-who-can-reach-atrium](../tasks/12-who-can-reach-atrium.md) — Who can reach Atrium · done

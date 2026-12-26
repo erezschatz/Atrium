@@ -49,7 +49,7 @@ Deno.serve → authMiddleware → registry.dispatch → chamber.fetch
 | Chambers on unrelated domains are public | auth skipped when the hostname is outside `ATRIUM_DOMAIN` | **dropped** — "A chamber is public only where the host says so" (task 07) |
 | Public-asset bypass | images, fonts, `/manifest.json`, `/sw.js` pass auth by extension or name | **dropped** — "A chamber lists the paths it serves without a login" (task 07; old task 08) |
 | Session-check script | injected into every HTML response, buffering the whole body | **dropped** — "No script is put into chambers' pages" (task 07; old tasks 06, 13 and 14) |
-| Static and SPA handlers | `core/static.ts`, used by chambers | **ported** as a runtime service (task 09) |
+| Static and SPA handlers | `core/static.ts`, used by chambers | **ported** as a runtime service, `atrium.front`; the index page answers only a request for a page (task 09) |
 | Domo | built-in chamber at `ATRIUM_DOMAIN`: launcher, file manager, app launching on the host | **ported** (task 08) |
 | `variants/mandy/` | files to drop into a Mandy clone | **dropped** — Mandy is not a chamber |
 | Running at boot | systemd user service; `setcap` on the Deno binary for port 443 | not phase 1 (deployment is phase 2) |

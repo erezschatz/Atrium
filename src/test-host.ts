@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // Builds a host in a temporary folder and installs it, for the tests only: a copy
 // of Atrium and the fixture chambers as workspace members, under one lockfile.
@@ -15,7 +15,10 @@ const atriumRoot = join(import.meta.dirname, '..');
 export type FixtureChamber = {
   name: string;
   dependencies: Record<string, string>;
-  source: string;
+  // Its chamber.ts; without one the chamber has no module and no `exports`.
+  source?: string;
+  // Other files of the chamber, by their path in its folder.
+  files?: Record<string, string>;
   // A folder of this repository to copy as the chamber, package.json and all,
   // instead of writing one from the fields here.
   folder?: string;
@@ -62,11 +65,15 @@ export const makeHost = async (
       name: chamber.name,
       private: true,
       type: 'module',
-      exports: 'exports' in chamber ? chamber.exports : './chamber.ts',
+      exports: 'exports' in chamber || chamber.source === undefined ? chamber.exports : './chamber.ts',
       atrium: 'atrium' in chamber ? chamber.atrium : {},
       dependencies: chamber.dependencies,
     });
-    await writeFile(join(dir, 'chamber.ts'), chamber.source);
+    if (chamber.source !== undefined) await writeFile(join(dir, 'chamber.ts'), chamber.source);
+    for (const [path, content] of Object.entries(chamber.files ?? {})) {
+      await mkdir(join(dir, dirname(path)), { recursive: true });
+      await writeFile(join(dir, path), content);
+    }
   }
   await writeJson(join(root, 'package.json'), {
     name: 'fixture-host',

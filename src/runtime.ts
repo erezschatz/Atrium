@@ -59,6 +59,7 @@ export const servicesFor = async (
       config: configOf(env, envPrefixOf(chamber.name)),
       dataDir,
       chambers: listed,
+      ...(chamber.front === undefined ? {} : { front: chamber.front }),
     }));
   }
   return services;

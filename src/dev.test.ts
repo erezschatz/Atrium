@@ -72,6 +72,17 @@ export default {
   })),
 };
 ` },
+    // A front alone, in TypeScript.
+    {
+      name: 'site',
+      dependencies: {},
+      atrium: { front: './front' },
+      files: {
+        'front/index.html': '<script type="module" src="/app.ts"></script>\n',
+        'front/app.ts': "import { word } from './word.ts';\nconsole.log(word);\n",
+        'front/word.ts': "export const word: string = 'before';\n",
+      },
+    },
   ]);
   source = join(host, 'chambers', 'notes', 'chamber.ts');
   dev = startDev();
@@ -92,9 +103,9 @@ const port = (): number | undefined => {
   return listening.length === 0 ? undefined : Number(listening[listening.length - 1][1]);
 };
 
-const get = (hostname: string): Promise<string> =>
+const get = (hostname: string, path = '/'): Promise<string> =>
   new Promise((resolve, reject) => {
-    request({ host: '127.0.0.1', port: port(), headers: { host: hostname } }, (response) => {
+    request({ host: '127.0.0.1', port: port(), path, headers: { host: hostname } }, (response) => {
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => { body += chunk; });
@@ -168,6 +179,22 @@ test('a change to a chamber file is picked up without starting again by hand', a
   await printed(startingAgain('chamber.ts'), from);
   // The chamber that was replaced had its stop called.
   assert.equal(await readFile(join(host, 'data', 'notes', 'stopped'), 'utf8'), 'first');
+});
+
+test('a front changed on disk is served fresh, bundle and page alike, with nothing run by hand', async () => {
+  assert.match(await get('site.test.local', '/app.ts'), /^200 [^]*before/);
+  const from = dev.lines.length;
+  await writeFile(join(host, 'chambers', 'site', 'front', 'word.ts'), "export const word: string = 'after';\n");
+  await printed(startingAgain('word.ts'), from);
+  await printed(/^listening on /, from);
+  const bundle = await get('site.test.local', '/app.ts');
+  assert.match(bundle, /^200 [^]*after/);
+  assert.doesNotMatch(bundle, /before/);
+  const next = dev.lines.length;
+  await writeFile(join(host, 'chambers', 'site', 'front', 'index.html'), 'a new page\n');
+  await printed(startingAgain('index.html'), next);
+  await printed(/^listening on /, next);
+  assert.equal(await get('site.test.local'), '200 a new page\n');
 });
 
 test('a change starts Atrium again though a response that never ends is still open, after the chambers have stopped', async () => {

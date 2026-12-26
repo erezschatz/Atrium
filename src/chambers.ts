@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { publicPathsOf } from './access.ts';
 import type { Atrium, RequestContext } from './api.ts';
 import { asChamber } from './faults.ts';
+import { frontOf, type Front } from './front.ts';
 
 // A host is the folder whose package.json lists Atrium and the chambers as
 // dependencies, the way a program lists libraries. A dependency is a chamber
@@ -18,10 +19,12 @@ export type MountedChamber = {
   name: string;
   // The chamber's own directory, after the workspace link is followed.
   dir: string;
-  // The file the chamber's package exports.
-  entry: string;
+  // The file the chamber's package exports; none for a chamber that is a front alone.
+  entry?: string;
   // The paths it serves without a login.
   publicPaths: Set<string>;
+  // Serves the folder its package.json names as its front.
+  front?: Front;
   // Its default export, whole; `fetch` is the part Atrium calls.
   module: unknown;
   fetch: ChamberFetch;
@@ -116,6 +119,12 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
     const dir = await realpath(join(hostRoot, 'node_modules', name));
     const packageJson = await readDependency(hostRoot, name);
     const publicPaths = publicPathsOf(name, packageJson.atrium);
+    const front = await frontOf(name, dir, packageJson.atrium);
+    if (packageJson.exports === undefined && front !== undefined) {
+      // A front and no code of its own: Atrium answers for it.
+      mounted.push({ name, dir, publicPaths, front, module: undefined, fetch: front });
+      continue;
+    }
     const exported = entryOf(packageJson.exports);
     if (exported === undefined) {
       throw new Error(`chamber ${name} (${dir}) exports no module: set "exports" in its package.json`);
@@ -143,6 +152,7 @@ export const mountChambers = async (hostRoot: string): Promise<MountedChamber[]>
       dir,
       entry,
       publicPaths,
+      front,
       module: loaded.default,
       fetch,
       start: methodOf(loaded.default, 'start') as MountedChamber['start'],

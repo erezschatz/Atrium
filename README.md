@@ -8,9 +8,10 @@ its own dependencies and answers on its own hostname.
 rewrite, on Node, of an earlier Atrium that ran on Deno. What runs today: the runtime,
 which mounts a host's chambers in one process and serves each on its hostname; its API
 for chambers; one login for all of them; `atrium dev`, where a stand-in user takes the
-login's place; Domo, the dashboard; and Dentro as the first real chamber. Bundled fronts
-come next, and phase 1 ends with a final run on the Mac ([docs/PLAN.md](docs/PLAN.md)). Atrium
-answers this machine only unless told otherwise.
+login's place; chambers' front ends, served from their TypeScript with no build to run;
+Domo, the dashboard; and Dentro as the first real chamber. Phase 1 ends with a final run
+on the Mac ([docs/PLAN.md](docs/PLAN.md)). Atrium answers this machine only unless told
+otherwise.
 
 - What it is and what is still open: [docs/SPEC.md](docs/SPEC.md)
 - What was decided: [docs/DECISIONS.md](docs/DECISIONS.md)

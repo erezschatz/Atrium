@@ -30,6 +30,10 @@ export type Atrium = {
   // Every chamber mounted, this one included, in the host's order: its package
   // name and the hostname it answers on.
   chambers: readonly { readonly name: string; readonly hostname: string }[];
+  // Answers a request from the folder the chamber's package.json names as
+  // `atrium.front`: a file as it is, a .ts file bundled as JavaScript, the index
+  // page for any other page, or 404. Only there when package.json names one.
+  front?(request: Request): Promise<Response>;
 };
 
 // The shape of a chamber's default export.

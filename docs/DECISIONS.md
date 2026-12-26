@@ -1486,3 +1486,62 @@ does not allow.
 a `._x`, `cp` refuses the copy, so nothing unread is removed.
 
 Source: [tasks/21-an-app-back-from-a-usb-stick.md](../tasks/21-an-app-back-from-a-usb-stick.md)
+
+## D94 · 2026-12-26 · Rolldown bundles the fronts
+
+**Decision** — `rolldown` is a dependency of Atrium, its first at run time, and bundles
+inside Atrium's process.
+**Rejected** — esbuild: it has an install script, and pnpm 12 ends `pnpm install` with an
+error in every host until someone approves it. Vite: a server and a build of its own around
+a bundler. Node's own type stripping: it bundles nothing, so a package's name would reach
+the browser.
+**Why** — Claude's. Tried on 2026-12-26 with pnpm 12.28.0: a folder with esbuild 0.28.2
+failed its install, one with rolldown 1.6.0 did not.
+
+Source: [tasks/09-bundling-fronts.md](../tasks/09-bundling-fronts.md)
+
+## D95 · 2026-12-26 · A chamber names its front in package.json, and a page asks for the `.ts` file itself
+
+**Decision** — `atrium.front` names a folder inside the package. Atrium answers a request
+for a `.ts` file in it with that file bundled as JavaScript. A package with a front and no
+`exports` is a front-only chamber.
+**Rejected** — A folder found by its name, which would make a front of one nobody meant.
+`/app.js` answered from `app.ts`: two names for one file, and a rule for when both exist.
+Rewriting the page's HTML. The whole package as the front, which would serve its server code.
+**Why** — Claude's. What the page says is the file that is there.
+
+Source: [tasks/09-bundling-fronts.md](../tasks/09-bundling-fronts.md)
+
+## D96 · 2026-12-26 · A chamber with handlers calls its front; Atrium does not go first
+
+**Decision** — `start` is given `front(request)`, there only when `package.json` names a
+front. The chamber's `fetch` sees every request and hands on what it likes.
+**Rejected** — Atrium trying the front before `fetch`, or after a 404 of it: a file could
+hide a handler, and the chamber could not tell. A `front` that is always there and throws.
+**Why** — Claude's. The chamber calls the runtime, and the order is in its own code.
+
+Source: [tasks/09-bundling-fronts.md](../tasks/09-bundling-fronts.md)
+
+## D97 · 2026-12-26 · The index page answers only a request for a page
+
+**Decision** — What is not in the front is answered with its `index.html` if `Accept` names
+`text/html`, the login's own test for a page, and with 404 if not. Names that begin with a
+dot are never served.
+**Rejected** — Deno Atrium's `makeSpaHandler`, which answered everything missing with the
+index page.
+**Why** — Claude's. A missing script answered with HTML fails in the browser as a syntax
+error, far from its cause.
+
+Source: [tasks/09-bundling-fronts.md](../tasks/09-bundling-fronts.md)
+
+## D98 · 2026-12-26 · A bundle is made once per process, and the same way under `atrium` and `atrium dev`
+
+**Decision** — A bundle is made when first asked for and kept until Atrium stops; one that
+failed is not kept. It is not minified and has no source map. A package that is not found
+is an error.
+**Rejected** — Bundling at every request, which on a public chamber lets anyone set the
+work going. Bundling at the start, which would need a list of the entries. A second
+way of bundling for `atrium dev`, which starts a new process at each change anyway.
+**Why** — Claude's. What is seen while writing is what is served later.
+
+Source: [tasks/09-bundling-fronts.md](../tasks/09-bundling-fronts.md)

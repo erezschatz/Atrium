@@ -18,6 +18,9 @@
     "test": "node --test \"{src,bin,domo}/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "dependencies": {
+    "rolldown": "^1.6.0"
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2"

@@ -40,7 +40,10 @@ built-ins and a router that runs on Node keeps its code.
 4. **TypeScript Node can strip.** No enums, namespaces, parameter properties or
    decorators. Dentro's `tsconfig.json` copies Atrium's: `noEmit`, `strict`,
    `erasableSyntaxOnly`, `verbatimModuleSyntax`, `allowImportingTsExtensions`,
-   `module` `nodenext`, `types` `["node"]`.
+   `module` `nodenext`, `types` `["node"]`. This is for code Node runs; a front's
+   TypeScript is bundled by Atrium (`docs/SPEC.md`, *The front*, which says what a
+   decorator there needs), so an app that called
+   `Deno.bundle` drops that and its build script, and names its folder as `atrium.front`.
 5. **The chamber's module.** Its default export is a `Chamber`:
    - drop Deno Atrium's `domain` and `displayName`; the hostname comes from the
      package name, or from the host's `atrium.hostnames`;

@@ -5,8 +5,8 @@ When this file and the code disagree, fix one of them in the same commit.
 Written 2026-12-09 at kickoff (`tasks/00-skeleton-and-documentation.md`) and kept true
 since. What runs today is described as it runs: the runtime and its API, `atrium dev`,
 Dentro as a chamber (tasks 02 to 06, and the fixes of tasks 11 to 16), the login (task
-07), and Domo (task 08). What is still to be built says so and names its task: bundled
-fronts (09). Each open point names the task that settles it, or is a line of `docs/PLAN.md`
+07), Domo (task 08), and chambers' fronts (task 09). What is still to be built says so
+and names its task. Each open point names the task that settles it, or is a line of `docs/PLAN.md`
 under *Not in scope*.
 
 ## Why this project exists
@@ -88,8 +88,8 @@ the Mac alone, and a host made again resolves them anew (task 17).
 ```
 
 **What a chamber's package says.** An `atrium` field in its `package.json` (an object,
-often empty; an array, `null` or a string does not count) marks it as a chamber. The one
-thing it can hold is `public` (*What is public*, below). Its
+often empty; an array, `null` or a string does not count) marks it as a chamber. It can
+hold `public` (*What is public*, below) and `front` (*The front*, below). Its
 `exports` names a TypeScript module whose default export is the chamber: as a string, or
 under `"."`, `"import"`, `"node"` or `"default"`. Task 03 gives that default export its
 shape.
@@ -103,7 +103,7 @@ shape.
 `package.json` has the `atrium` field, in the order the host lists them; nothing else is
 scanned. Atrium follows each one's link in the host's `node_modules` to its folder, takes
 the file its `exports` names there, and imports it into its own process. A host that is
-not installed, a chamber with no `exports` and a chamber that throws while loading each
+not installed, a chamber with neither `exports` nor a front and a chamber that throws while loading each
 stop the start with a line naming it; a `package.json` that does not parse, the host's
 or a dependency's, stops it with a line naming that file.
 
@@ -126,9 +126,9 @@ or a dependency's, stops it with a line naming that file.
 - Atrium's `prepare` script runs in the host's install too; it sets the git hook only
   where the folder has its own `.git`.
 
-A chamber may be front-only: a package with static files and no handlers. That arrives
-with task 09, which serves a chamber's static files; until then a chamber whose default
-export has no `fetch` stops the start with a line naming it (task 16).
+A chamber may be front-only: a package that names a front and has no `exports`. Atrium
+answers for it from its front (task 09). One that has `exports` needs a `fetch`; without
+it the start stops with a line naming the chamber (task 16).
 
 ## What Atrium gives a chamber
 
@@ -248,6 +248,43 @@ is still told who is asking when they have logged in. A chamber on a hostname ou
 the domain, where the cookie does not reach, has to be a public one; if it is not, or
 if either list names something wrong, the start stops with a line saying so.
 
+**The front** (task 09). A chamber's front end is a folder inside its package, named in
+its `package.json`, and Atrium serves it as it is written. Nobody runs a build:
+
+```json
+"atrium": { "front": "./front" }
+```
+
+```html
+<script type="module" src="/app.ts"></script>
+```
+
+- A `.ts` file asked for by its name is answered as JavaScript: that file and all it
+  imports, packages the chamber declares and files elsewhere in its folder included, as
+  one module. Only a `.ts` file is an entry: a `.tsx` file is bundled where one imports
+  it, and CSS is linked by the page. Enums, namespaces and parameter properties work
+  here; decorators only with `experimentalDecorators` in the chamber's `tsconfig.json`,
+  without which they reach the browser as they are. A package that asks for
+  `process.env.NODE_ENV` is told `development`, under `atrium` too.
+- Any other file is sent as it is. A path that ends in a slash is the `index.html` of
+  that folder. What is not there is answered with the front's own `index.html` if a page
+  was asked for (a request whose `Accept` names `text/html`), so that front code can
+  make pages from addresses, and with 404 if not. Any method but `GET` and `HEAD` is a
+  405.
+- A path with a part that begins with a dot is never served, nor anything outside the
+  front, a link that leads out of it included, but for what a `.ts` file in it imports. A front that is not a folder inside the
+  package stops the start with a line naming it.
+- A chamber with handlers of its own sees every request first and hands on what it likes:
+  `atrium.front(request)`, from what its `start` is given. A front-only chamber has no
+  code at all.
+- The login and `atrium.public` hold for a front as for anything else a chamber serves.
+- A bundle is made when first asked for and kept until Atrium stops; other files are read
+  at every request. `atrium dev` starts again at a change, so there a reload shows it;
+  under `atrium` a changed `.ts` file shows after a restart.
+- A front that does not bundle, for a package not found or a line that does not parse, is
+  a 500, logged under the chamber's name with the file and the place. Types are not
+  checked: that is the chamber's own `tsc`, with the browser's types in its settings.
+
 **The runtime API** (task 04). Atrium hands each chamber its own services; a chamber
 imports nothing from Atrium but types, `import type { Chamber } from 'atrium'`, from
 `src/api.ts`, and lists `atrium` among its development dependencies for them. This
@@ -282,9 +319,10 @@ export default {
 | `Chamber` | the default export's shape: `start` and `stop`, both optional, and `fetch` |
 | `start(atrium)` | called once per chamber, in the host's order, before Atrium listens. One that throws stops the start with `chamber <name> failed to start`, and the chambers already started are stopped |
 | `stop()` | called once per chamber when Atrium shuts down (Ctrl-C, `SIGTERM`, or `SIGHUP` from a closed terminal), last-started first: after the server has stopped taking requests and every request already given to a chamber has been answered, its body sent. One that throws is logged by name and the others still stop. A signal while the chambers are starting is kept until they have started, then they are stopped; a second signal ends Atrium at once, for a `stop` or a response that hangs. With `ATRIUM_STOP_WAIT` set, as it is under `atrium dev`, the wait for answers has a limit, under plain `atrium` too, and a chamber whose body stream is cut hears its `cancel` before its `stop` if it comes within 100 ms of the cut |
-| `Atrium` | what `start` is given: `name`, `config` and `dataDir`, for this chamber only, and `chambers` |
+| `Atrium` | what `start` is given: `name`, `config`, `dataDir` and, where it names one, `front`, for this chamber only, and `chambers` |
 | `chambers` | every chamber mounted, this one included, in the host's order: `{ name, hostname }`, the package name and where it answers (task 08) |
 | `config` | the environment variables named after the chamber, the prefix taken off: `NOTES_GREETING` is `config.GREETING` for `notes`. The prefix is the package name after any `/`, upper-cased, with every character other than a letter or digit made `_`, then `_`: `@scope/my-app` reads `MY_APP_`. Atrium's own settings below never appear. Two chambers whose prefixes overlap (`MY_` and `MY_APP_`) stop the start |
+| `front(request)` | answers from the chamber's front (*The front*, above); there only when its `package.json` names one (task 09) |
 | `dataDir` | the chamber's own folder, `<data folder>/<package name after any />`, made before `start` |
 | `fetch(request, { user })` | the request and who made it, a `User`; `undefined` only where Atrium serves someone who has not logged in: a public chamber or a public path |
 | `User` | `{ name }`: the name that logged in, or under `atrium dev` the stand-in, named `local` |
@@ -417,7 +455,8 @@ one chamber kept here (task 08); its files are in its own README.
 | `bin/atrium.ts` | the `atrium` command: in a host's folder, checks the Node floor, mounts and starts the chambers, serves them, and on `SIGINT`, `SIGTERM` or `SIGHUP` closes the server and stops them. Prints a chamber's error that nothing caught and goes on; stops the chambers and exits 1 on one of Atrium's own. `atrium dev` hands over to `src/dev.ts`, which starts `atrium --stand-in`; any other argument is refused |
 | `src/dev.ts` | `atrium dev`: runs the command as a child process, watches the folders of the host's workspace dependencies, Atrium's source and the host's `package.json`, and starts the child again on a change; passes signals on to it |
 | `src/api.ts` | the runtime API a chamber imports, types only: `Chamber`, `Atrium`, `RequestContext`, `User`; the package's `exports` |
-| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); refuses a chamber with no `fetch`, or a `start` or `stop` that is not a function |
+| `src/chambers.ts` | finds the host's chambers and imports them (`findChambers`, `mountChambers`); answers from the front for one that has no `exports`; refuses a chamber with `exports` and no `fetch`, or a `start` or `stop` that is not a function |
+| `src/front.ts` | serves a chamber's front: its files, its TypeScript bundled, and its index page for any other page |
 | `src/runtime.ts` | each chamber's services: its `config`, its data folder, starting and stopping, and the stand-in user |
 | `src/login.ts` | the login: its own pages' answers, the cookie, and who is let through to a chamber or turned away |
 | `src/login-page.ts` | the HTML of the login's two pages |
@@ -440,6 +479,7 @@ No dependency is added without a row here.
 | Node 26 or newer | Deno | Decided at kickoff: Node, not Deno or Bun. Runs TypeScript directly by stripping types. The floor is task 01's decision. |
 | pnpm, one workspace | Deno's import map plus symlinked chambers | One install and one lockfile is the "single dependency tree"; pnpm links workspace packages from their own directories. Proven by task 02 for TypeScript chambers. |
 | TypeScript as Node runs it (erasable syntax only) | a build step | No enums, namespaces or constructor parameter properties, since Node strips types and does not transform. A working default (task 00, last decision). |
+| `rolldown` 1 | `Deno.bundle`; a build step in each chamber | Task 09: bundles a chamber's TypeScript front for the browser, inside Atrium's process. Atrium's one runtime dependency; it installs in a host with no build script to approve. |
 | `node:test` | a test framework | Task 01: the runner Node ships; no dependency. |
 | `typescript` 7 (dev only) | — | Task 01: the type check, `tsc` with `noEmit` and `erasableSyntaxOnly`. Never runs in Atrium; Node only strips types and checks nothing. |
 | `@types/node` 26 (dev only) | — | Task 01: the types of the `node:` built-ins, for the type check. |
