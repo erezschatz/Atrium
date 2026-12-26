@@ -2,9 +2,11 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { deflateSync } from 'node:zlib';
 import { copyInto, moveInto } from './files.ts';
 
 // Real second disks, as disk images, which only a Mac makes without an
@@ -33,7 +35,21 @@ const partials = async (folder: string): Promise<string[]> =>
   (await readdir(folder)).filter((name) => name.includes('.domo-'));
 const tag = 'com.apple.metadata:_kMDItemUserTags';
 
-for (const kind of ['ExFAT', 'MS-DOS', 'HFS+']) {
+// A file as the system keeps many of an app's: empty to look at, its content
+// compressed in an attribute, and a flag (0x20) that says so.
+const writeCompressed = async (path: string, content: string): Promise<void> => {
+  const header = Buffer.alloc(16);
+  header.write('fpmc');
+  header.writeUInt32LE(3, 4);
+  header.writeBigUInt64LE(BigInt(content.length), 8);
+  const attribute = Buffer.concat([header, deflateSync(content)]);
+  await writeFile(path, '');
+  await run('/usr/bin/xattr', ['-wx', 'com.apple.decmpfs', attribute.toString('hex'), path]);
+  await run('/usr/bin/chflags', ['40', path]);
+  assert.equal((await run('/usr/bin/stat', ['-f', '%Xf', path])).stdout.trim(), '20');
+};
+
+for (const kind of ['ExFAT', 'MS-DOS', 'HFS+', 'APFS']) {
   test(`files and folders go to a disk of the kind ${kind} and back, with their tags`, { skip }, async () => {
     const stick = await disk(kind);
     const here = join(root, `here-${kind}`);
@@ -70,6 +86,87 @@ for (const kind of ['ExFAT', 'MS-DOS', 'HFS+']) {
     assert.deepEqual(await shown(stick), ['folder']);
     assert.deepEqual([...await partials(stick), ...await partials(here)], []);
     await run('/bin/chmod', ['-R', 'u+rwx', here, stick]);
+  });
+
+  test(`files with flags that not every disk has go to a disk of the kind ${kind}`, { skip }, async () => {
+    const stick = join(root, kind);
+    const here = join(root, `flags-${kind}`);
+    const there = join(stick, 'flags');
+    await mkdir(there);
+    // 0x40 is what the system puts on a document it keeps track of; `chflags` has no name for it.
+    const flags = ['compressed', '0x40', 'nodump', 'opaque', 'hidden', 'uchg', 'uappnd'];
+    const makeAll = async (folder: string): Promise<void> => {
+      await mkdir(folder, { recursive: true });
+      for (const flag of flags) {
+        if (flag === 'compressed') await writeCompressed(join(folder, flag), flag);
+        else await writeFile(join(folder, flag), flag);
+        await run('/usr/bin/xattr', ['-w', tag, 'red', join(folder, flag)]);
+        if (flag === 'compressed') continue;
+        await run('/usr/bin/chflags', [flag === '0x40' ? '100' : flag, join(folder, flag)]);
+      }
+    };
+    const arrived = async (folder: string): Promise<void> => {
+      for (const flag of flags) {
+        assert.equal(await text(folder, flag), flag);
+        assert.equal((await run('/usr/bin/xattr', ['-p', tag, join(folder, flag)])).stdout.trim(), 'red', flag);
+      }
+    };
+    await makeAll(here);
+    await makeAll(join(here, 'folder', 'deep'));
+    await run('/usr/bin/chflags', ['opaque', join(here, 'folder')]);
+    try {
+      for (const flag of flags) await copyInto(join(here, flag), there);
+      await copyInto(join(here, 'folder'), there);
+      await arrived(there);
+      await arrived(join(there, 'folder', 'deep'));
+
+      await run('/usr/bin/chflags', ['-R', 'nouchg,nouappnd', there]);
+      await rm(there, { recursive: true });
+      await mkdir(there);
+      // A locked original cannot be removed, which is another matter than its flags.
+      await run('/usr/bin/chflags', ['-R', 'nouchg,nouappnd', here]);
+      for (const flag of flags) await moveInto(join(here, flag), there);
+      await moveInto(join(here, 'folder'), there);
+      await arrived(there);
+      await arrived(join(there, 'folder', 'deep'));
+      assert.deepEqual(await readdir(here), []);
+
+      // One of the system's own, whose flags only the system may set.
+      await copyInto('/bin/ls', there);
+      await run('/usr/bin/cmp', ['/bin/ls', join(there, 'ls')]);
+      await run('/bin/rm', ['-f', join(there, 'ls')]);
+
+      // A socket holds nothing: it is left out, and is no reason to refuse the rest.
+      await makeAll(join(here, 'socket'));
+      const server = createServer();
+      await new Promise<void>((resolve) => { server.listen(join(here, 'socket', 's'), resolve); });
+      try {
+        await copyInto(join(here, 'socket'), there);
+        await arrived(join(there, 'socket'));
+        assert.equal((await readdir(join(there, 'socket'))).includes('s'), false);
+        await writeFile(join(here, 'socket', 'secret'), '', { mode: 0o000 });
+        await mkdir(join(there, 'again'));
+        await assert.rejects(copyInto(join(here, 'socket'), join(there, 'again')), /secret: Permission denied/);
+      } finally {
+        await new Promise((resolve) => { server.close(resolve); });
+      }
+
+      // Another failure among these is still one.
+      await makeAll(join(here, 'failing'));
+      await writeFile(join(here, 'failing', 'secret'), '', { mode: 0o000 });
+      for (const put of [copyInto, moveInto]) {
+        await assert.rejects(put(join(here, 'failing'), there), /secret: Permission denied/);
+      }
+      await run('/bin/chmod', ['u+rw', join(here, 'failing', 'secret')]);
+      await arrived(join(here, 'failing'));
+      await writeFile(join(here, 'failing', 'large'), Buffer.alloc(60_000_000, 1));
+      await assert.rejects(moveInto(join(here, 'failing'), there), /large: .*No space left on device/);
+      await arrived(join(here, 'failing'));
+      assert.deepEqual([...await partials(there)], []);
+      assert.equal((await readdir(there)).includes('failing'), false);
+    } finally {
+      await run('/usr/bin/chflags', ['-R', 'nouchg,nouappnd', here, stick]).catch(() => undefined);
+    }
   });
 }
 

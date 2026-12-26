@@ -1453,3 +1453,20 @@ Not in scope: showing Domo inside another page of the desktop, and another app h
 Not in scope: what a slow or silent network folder (sshfs) does to Domo's other changes, D86's cost; looked at when Domo first runs on the Linux desktop (phase 2).
 
 Source: [tasks/20-the-desktop-wishes-read.md](../tasks/20-the-desktop-wishes-read.md)
+
+## D92 · 2026-12-26 · A copy is whole when flags are all that `cp` could not set
+
+**Decision** — Where `/bin/cp -a` ran to its end and every line it complains in is `cp:
+chflags: …` or of a socket it left out, the copy is taken. A file with one flag the disk
+refuses arrives with none of its flags, hidden and locked included, since `cp` sets them
+all at once; its content, tags and date of change are there. Any other complaint, beside such lines or alone, refuses the copy and is
+the reason given. So is one of the system's own files taken, on any disk, without the
+flag that only the system may set.
+**Rejected** — Taking the flags off first, which would change the original or need a
+second copy. `cp -R` without `-p`, which complains of nothing but does not keep the
+dates. A list of the flags or kinds of disk that go together.
+**Why** — Claude's. `cp` sets the flags last, on what it has already copied, and goes on to
+the next file, which was seen on ExFAT and FAT disk images.
+Supersedes: D88
+
+Source: [tasks/19-mac-files-on-a-usb-stick.md](../tasks/19-mac-files-on-a-usb-stick.md)

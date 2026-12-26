@@ -365,6 +365,19 @@ pnpm-workspace.yaml   packages: [ …, "../dev/Atrium/domo" ]
 
 The hostname is the host's `ATRIUM_DOMAIN`, written out. The file manager reaches every
 file the account running Atrium can, and replaces none: a name that is taken is refused.
+A copy, and so a move to another disk, keeps a file's content, tags and date of change,
+but not its creation date. Of locked and hidden, on a Mac:
+
+- the copied file or folder itself loses its lock on any disk, and on an ExFAT or FAT one
+  is no longer hidden either;
+- what is inside a copied folder keeps both, but on an ExFAT or FAT disk a folder in it
+  loses its lock;
+- a file or folder that also has a flag which the disk refuses, or which only the system
+  may set, loses both.
+
+When a FAT disk fills up under a copy, macOS may keep an empty hidden folder, `.domo-…`,
+of the copy that was refused, and a small `._.domo-…` beside it.
+
 Domo does something only when its own page asks, by the request's `Origin`, since under
 `atrium dev` nobody logs in and a page of any site could send the request. Its API and
 the setup of a Linux desktop: `domo/README.md`.

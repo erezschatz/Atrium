@@ -121,16 +121,35 @@ const refuseIncomplete = async (source: string, copy: string): Promise<void> => 
   }
 };
 
+// What `cp` says of a flag it could not set, and of a socket, which it leaves out
+// without counting that a failure.
+const flagNotSet = (line: string): boolean => line.startsWith('cp: chflags: ');
+const socketLeftOut = (line: string): boolean => /^cp: .* is a socket \(not copied\)\.$/.test(line);
+
+// The system's `cp`, since Node's leaves behind a Mac file's tags and resource fork.
+const copyByCp = async (source: string, copy: string): Promise<void> => {
+  try {
+    await run('/bin/cp', ['-a', source, copy], { maxBuffer: Infinity });
+  } catch (error) {
+    const { code, stderr, message } = error as { code: unknown; stderr: string; message: string };
+    const said = String(stderr ?? '').split('\n').filter((line) => line !== '');
+    const failures = said.filter((line) => !flagNotSet(line) && !socketLeftOut(line));
+    // A Mac marks some files, such as a compressed one or one it keeps track of, with
+    // flags that a USB stick has no place for, or that only the system may set. `cp`
+    // sets them last, on what it has already copied, and goes on after one it cannot
+    // set. Where that is all that failed, and it ran to its end, the copy is whole.
+    if (code === 1 && failures.length === 0 && said.some(flagNotSet)) return;
+    throw new Error(`Not everything could be copied. ${failures[0] ?? message.split('\n')[0]}`);
+  }
+};
+
 // Copied beside its place under a name of its own, and put there once it is
 // whole: a copy that fails leaves nothing that looks like one, and what is removed
-// then is only ever this copy. The system's `cp` does it, since Node's leaves
-// behind a Mac file's tags and resource fork.
+// then is only ever this copy.
 const copyWhole = async (source: string, target: string): Promise<void> => {
   const partial = join(dirname(target), `.domo-${randomUUID()}`);
   try {
-    await run('/bin/cp', ['-a', source, partial], { maxBuffer: Infinity }).catch((error) => {
-      throw new Error(`Not everything could be copied. ${String(error.stderr || error.message).split('\n')[0]}`);
-    });
+    await copyByCp(source, partial);
     await refuseIncomplete(source, partial);
     await loosen(partial, undefined);
     await refuseTaken(target);

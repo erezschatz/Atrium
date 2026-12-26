@@ -337,8 +337,8 @@ Nothing is lost.
 
 **Done when**
 
-- [ ] A file is copied or moved to an ExFAT or FAT disk on the Mac → it arrives, and a moved original is gone
-- [ ] A folder, with a read-only folder in it or not → the same, except that an original that cannot be removed whole is said, as now
+- [x] A file is copied or moved to an ExFAT or FAT disk on the Mac → it arrives, and a moved original is gone
+- [x] A folder, with a read-only folder in it or not → the same, except that an original that cannot be removed whole is said, as now
 - [x] A file with tags → it has them there, or the original is not removed and the page says why
 - [x] A copy to such a disk fails half-way → its half is removed, and the message is why the copy failed
 - [x] A locked file, or a folder with a rule against removal, is copied to an APFS or HFS+ disk → it arrives, as now

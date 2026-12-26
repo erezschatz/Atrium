@@ -15,7 +15,7 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [05-atrium-dev](../tasks/05-atrium-dev.md) — `atrium dev` · done
 - [06-dentro-as-a-chamber](../tasks/06-dentro-as-a-chamber.md) — Dentro as a chamber · done
 - [07-login-and-sessions](../tasks/07-login-and-sessions.md) — Login and sessions · done
-- [08-domo](../tasks/08-domo.md) — Domo · recorded, 2 boxes open
+- [08-domo](../tasks/08-domo.md) — Domo · done
 - [09-bundling-fronts](../tasks/09-bundling-fronts.md) — Bundling fronts
 - [10-final-run](../tasks/10-final-run.md) — Final run
 - [11-the-maintainer-not-a-name](../tasks/11-the-maintainer-not-a-name.md) — The maintainer, not a name · done
@@ -26,8 +26,9 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [16-faults-at-the-edges](../tasks/16-faults-at-the-edges.md) — Faults at the edges · done
 - [17-the-docs-and-the-host-catch-up](../tasks/17-the-docs-and-the-host-catch-up.md) — The docs and the host catch up · done
 - [18-the-tests-in-a-coloured-terminal](../tasks/18-the-tests-in-a-coloured-terminal.md) — The tests in a coloured terminal · done
-- [19-mac-files-on-a-usb-stick](../tasks/19-mac-files-on-a-usb-stick.md) — Every Mac file can go to a USB stick
+- [19-mac-files-on-a-usb-stick](../tasks/19-mac-files-on-a-usb-stick.md) — Every Mac file can go to a USB stick · done
 - [20-the-desktop-wishes-read](../tasks/20-the-desktop-wishes-read.md) — The desktop wishes, read against Domo · done
+- [21-an-app-back-from-a-usb-stick](../tasks/21-an-app-back-from-a-usb-stick.md) — An app comes back whole from a USB stick
 
 ## Milestones
 
