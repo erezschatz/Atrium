@@ -1470,3 +1470,19 @@ the next file, which was seen on ExFAT and FAT disk images.
 Supersedes: D88
 
 Source: [tasks/19-mac-files-on-a-usb-stick.md](../tasks/19-mac-files-on-a-usb-stick.md)
+
+## D93 · 2026-12-26 · Domo takes the side files out of the copy, where they are leftovers
+
+**Decision** — After `cp`, a `._x` is removed from a copied folder when `x` is beside it, it
+begins as macOS begins such a file, and the disk it came from keeps attributes that way
+while the one it went to does not. Which disk does is asked of a side file itself: macOS
+refuses to tell the attributes of a `._` file where it uses such files for others'.
+**Rejected** — `ditto` in place of `cp`: it leaves out every `._` file, a person's own
+`._x` with nothing beside it too, and says nothing. Removing every `._x` that has an `x`:
+on a stick that takes the tags off `x`, and on the Mac's own disk it is a file like any
+other. A list of the kinds of disk. Writing a file to find out, which a read-only disk
+does not allow.
+**Why** — Claude's. `cp` has by then given `x` what was in its `._x`; where macOS cannot read
+a `._x`, `cp` refuses the copy, so nothing unread is removed.
+
+Source: [tasks/21-an-app-back-from-a-usb-stick.md](../tasks/21-an-app-back-from-a-usb-stick.md)

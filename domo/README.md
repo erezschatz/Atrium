@@ -9,6 +9,7 @@ domain is in [docs/SPEC.md](../docs/SPEC.md), *Domo*.
 | `mod.ts` | the chamber: the page's files, and the API |
 | `api.ts` | the API's routes, and the refusal of requests that are not from Domo's page |
 | `files.ts` | the file manager's work on the disk |
+| `side-files.ts` | on a Mac: takes out of a copied folder the `._x` files in which a USB stick kept the tags of `x` |
 | `config.ts` | the settings, in `config.json` in Domo's data folder |
 | `system.ts` | which of the two below: what differs from one machine to another |
 | `mac.ts` | macOS: apps from the Applications folders; `open` and `trash` |

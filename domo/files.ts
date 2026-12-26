@@ -4,6 +4,7 @@ import type { Stats } from 'node:fs';
 import { lstat, mkdir, readdir, realpath, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { removeSideFiles } from './side-files.ts';
 
 // The file manager's work on the disk. Nothing here replaces a file: where the
 // name is taken, it says so and changes nothing. A symbolic link is itself
@@ -151,6 +152,7 @@ const copyWhole = async (source: string, target: string): Promise<void> => {
   try {
     await copyByCp(source, partial);
     await refuseIncomplete(source, partial);
+    await removeSideFiles(source, partial);
     await loosen(partial, undefined);
     await refuseTaken(target);
     await rename(partial, target);

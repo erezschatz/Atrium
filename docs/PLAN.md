@@ -28,7 +28,8 @@ what is not in scope are set by decisions. All of it is compiled from `tasks/` b
 - [18-the-tests-in-a-coloured-terminal](../tasks/18-the-tests-in-a-coloured-terminal.md) — The tests in a coloured terminal · done
 - [19-mac-files-on-a-usb-stick](../tasks/19-mac-files-on-a-usb-stick.md) — Every Mac file can go to a USB stick · done
 - [20-the-desktop-wishes-read](../tasks/20-the-desktop-wishes-read.md) — The desktop wishes, read against Domo · done
-- [21-an-app-back-from-a-usb-stick](../tasks/21-an-app-back-from-a-usb-stick.md) — An app comes back whole from a USB stick
+- [21-an-app-back-from-a-usb-stick](../tasks/21-an-app-back-from-a-usb-stick.md) — An app comes back whole from a USB stick · done
+- [22-the-original-after-a-move-off-a-stick](../tasks/22-the-original-after-a-move-off-a-stick.md) — A move off a USB stick leaves nothing behind
 
 ## Milestones
 

@@ -375,6 +375,10 @@ but not its creation date. Of locked and hidden, on a Mac:
 - a file or folder that also has a flag which the disk refuses, or which only the system
   may set, loses both.
 
+On a disk with no place for a file's tags, such as a USB stick's, macOS keeps those of `x`
+in a hidden file `._x`. A folder copied from there to a disk that has the place comes
+without those files, its tags where they belong.
+
 When a FAT disk fills up under a copy, macOS may keep an empty hidden folder, `.domo-…`,
 of the copy that was refused, and a small `._.domo-…` beside it.
 

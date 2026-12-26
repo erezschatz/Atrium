@@ -1,7 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -169,6 +169,82 @@ for (const kind of ['ExFAT', 'MS-DOS', 'HFS+', 'APFS']) {
     }
   });
 }
+
+test('what comes back from a stick is as it was, without the files its tags were kept in', { skip }, async () => {
+  const [stick, other] = [join(root, 'ExFAT'), join(root, 'MS-DOS')];
+  const here = join(root, 'round');
+  const tagsOf = async (path: string): Promise<string> => (await run('/usr/bin/xattr', ['-p', tag, path])).stdout.trim();
+  const all = async (folder: string): Promise<string[]> => (await readdir(folder, { recursive: true })).sort();
+  await mkdir(join(here, 'round trip', 'deep'), { recursive: true });
+  const folder = join(here, 'round trip');
+  for (const path of [join(folder, 'tagged'), join(folder, 'deep', 'tagged too')]) {
+    await writeFile(path, 'content');
+    await run('/usr/bin/xattr', ['-w', tag, 'red', path]);
+  }
+  await run('/usr/bin/xattr', ['-w', tag, 'red', join(folder, 'deep')]);
+  // The person's own, by its name only.
+  await writeFile(join(folder, '._alone'), 'mine');
+  const before = await all(folder);
+  await utimes(join(folder, 'deep'), 1_600_000_000, 1_600_000_000);
+
+  for (const disk of [stick, other]) {
+    await copyInto(folder, disk);
+    assert.ok((await all(join(disk, 'round trip'))).includes('._tagged'));
+  }
+  const back = join(here, 'back');
+  for (const [disk, put] of [[stick, copyInto], [other, copyInto], [stick, moveInto]] as const) {
+    await rm(back, { recursive: true, force: true });
+    await mkdir(back);
+    await put(join(disk, 'round trip'), back);
+    const came = join(back, 'round trip');
+    assert.deepEqual(await all(came), before);
+    assert.equal(await text(came, '._alone'), 'mine');
+    for (const path of ['tagged', 'deep', join('deep', 'tagged too')]) assert.equal(await tagsOf(join(came, path)), 'red', path);
+    assert.equal((await stat(join(came, 'deep'))).mtimeMs, 1_600_000_000_000);
+  }
+
+  // Locked on the stick: only what keeps the tags, only the file, and both.
+  for (const disk of [stick, other]) {
+    const locked = join(disk, 'locked');
+    await mkdir(locked);
+    const flagsOf = async (path: string): Promise<string> => (await run('/usr/bin/stat', ['-f', '%Sf', path])).stdout.trim();
+    for (const name of ['side', 'file', 'both']) {
+      await writeFile(join(locked, name), name);
+      await run('/usr/bin/xattr', ['-w', tag, 'red', join(locked, name)]);
+      if (name !== 'file') await run('/usr/bin/chflags', ['uchg', join(locked, `._${name}`)]);
+      if (name !== 'side') await run('/usr/bin/chflags', ['uchg', join(locked, name)]);
+    }
+    await rm(back, { recursive: true, force: true });
+    await mkdir(back);
+    await copyInto(locked, back);
+    const came = join(back, 'locked');
+    assert.deepEqual(await all(came), ['both', 'file', 'side']);
+    for (const name of ['side', 'file', 'both']) assert.equal(await tagsOf(join(came, name)), 'red', name);
+    assert.deepEqual([await flagsOf(join(came, 'side')), await flagsOf(join(came, 'file')), await flagsOf(join(came, 'both'))], ['-', 'uchg', 'uchg']);
+    assert.match(await flagsOf(join(locked, '._side')), /uchg/);
+    assert.match(await flagsOf(join(locked, 'both')), /uchg/);
+    await run('/usr/bin/chflags', ['-R', 'nouchg', came]);
+    await rm(came, { recursive: true });
+
+    // Moved, where nothing but the side file is locked.
+    await run('/usr/bin/chflags', ['nouchg', join(locked, 'file'), join(locked, 'both'), join(locked, '._both')]);
+    // Whether the original goes whole depends on the order it is removed in (task 22);
+    // where it does not, that is said, and all of it has arrived.
+    await moveInto(locked, back).catch((error) => assert.match(error.message, /^All of it is now in/));
+    assert.deepEqual(await all(came), ['both', 'file', 'side']);
+    assert.equal(await tagsOf(join(came, 'side')), 'red');
+  }
+
+  // From one stick to another they are still where the tags are.
+  await copyInto(join(other, 'round trip'), stick);
+  assert.equal(await tagsOf(join(stick, 'round trip', 'tagged')), 'red');
+  // On the Mac's own disk a side file someone left is a file like any other.
+  await copyFile(join(stick, 'round trip', '._tagged'), join(folder, '._tagged'));
+  await rm(back, { recursive: true });
+  await mkdir(back);
+  await copyInto(folder, back);
+  assert.ok((await all(join(back, 'round trip'))).includes('._tagged'));
+});
 
 test('two names that the other disk takes for one are refused, and both stay', { skip }, async () => {
   const telling = await disk('Case-sensitive APFS');
